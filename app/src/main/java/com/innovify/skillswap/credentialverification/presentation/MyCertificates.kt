@@ -245,7 +245,11 @@ internal fun certificateNote(certificate: Certificate, linkedNode: PathNode?): S
             "Un Verificador está revisando el documento"
         else -> "Revisando el certificado"
     }
-    CertificateStage.Rejected -> "No pudimos validarlo"
+    CertificateStage.Rejected -> when {
+        !certificate.resolutionNotes.isNullOrBlank() -> "Rechazado: ${certificate.resolutionNotes!!.trim()}"
+        certificate.holderNameMismatch -> "Rechazado: el nombre del certificado no coincide con tu cuenta"
+        else -> "No pudimos validarlo"
+    }
 }
 
 @Composable
