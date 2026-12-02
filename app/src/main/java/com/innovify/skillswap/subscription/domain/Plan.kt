@@ -40,6 +40,21 @@ fun PlanSubscription.canCancel(): Boolean = status == "Active"
 
 fun PlanLimits.totalRoutesLabel(): String = maxTotalRoutes?.toString() ?: "Sin límite"
 
+// US39 · ReviewDeadlinePolicyResource: el plazo que un Verificador senior definió por plan (Premium | Free).
+// definedBySenior = false mientras el plan conserva su plazo propio.
+data class ReviewDeadlinePolicy(
+    var plan: String,
+    var amount: Int,
+    var unit: String, // Hours | BusinessDays
+    var definedBySenior: Boolean
+)
+
+// Plazo vigente del plan: el de la política del senior; si no llegó, el propio del plan.
+fun StudentPlan.withReviewDeadline(policies: List<ReviewDeadlinePolicy>?): StudentPlan {
+    val policy = policies?.firstOrNull { it.plan == plan } ?: return this
+    return copy(limits = limits.copy(reviewDeadline = ReviewDeadline(policy.amount, policy.unit)))
+}
+
 fun ReviewDeadline.label(): String = when (unit) {
     "Hours" -> if (amount == 1) "1 hora" else "$amount horas"
     "BusinessDays" -> if (amount == 1) "1 día hábil" else "$amount días hábiles"
