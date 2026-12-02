@@ -5,6 +5,7 @@ import com.innovify.skillswap.credentialverification.domain.CertificateFilter
 import com.innovify.skillswap.credentialverification.domain.CertificateStage
 import com.innovify.skillswap.credentialverification.domain.filterBy
 import com.innovify.skillswap.credentialverification.domain.stage
+import com.innovify.skillswap.credentialverification.presentation.certificateNote
 import com.innovify.skillswap.shared.presentation.design.shortDate
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -47,5 +48,16 @@ class MyCertificatesTest {
         assertEquals("28 oct", shortDate("2026-10-28T03:00:00", zone = ZoneOffset.UTC))
         assertEquals(null, shortDate(null))
         assertEquals(null, shortDate("not a date"))
+    }
+
+    @Test
+    fun rejectedCertificateExplainsWhy() {
+        // US35: the notes of the senior verifier come first
+        val withNotes = certificate(1, "Rejected").copy(resolutionNotes = " El código no existe en el emisor ")
+        assertEquals("Rechazado: El código no existe en el emisor", certificateNote(withNotes, null))
+        // Without notes, a holder name that does not match the account
+        val mismatch = certificate(2, "Rejected").copy(holderNameMismatch = true)
+        assertEquals("Rechazado: el nombre del certificado no coincide con tu cuenta", certificateNote(mismatch, null))
+        assertEquals("No pudimos validarlo", certificateNote(certificate(3, "Rejected").copy(resolutionNotes = " "), null))
     }
 }

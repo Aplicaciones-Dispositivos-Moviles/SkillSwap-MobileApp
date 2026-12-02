@@ -17,7 +17,9 @@ data class Certificate(
     var fileUrl: String?,
     var holderNameMismatch: Boolean,
     // Registration time (UTC); only the GET list uses it, so it is optional
-    var createdAt: String? = null
+    var createdAt: String? = null,
+    // US35: por qué el Verificador senior lo rechazó al resolver la disputa (null si no hay)
+    var resolutionNotes: String? = null
 )
 
 // What the Student sees of a certificate's status in "Mis certificados".

@@ -5,7 +5,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.innovify.skillswap.shared.application.SessionAwareViewModel
 import com.innovify.skillswap.shared.application.SessionStore
+import com.innovify.skillswap.subscription.domain.ReviewDeadlinePolicy
 import com.innovify.skillswap.subscription.domain.StudentPlan
+import com.innovify.skillswap.subscription.domain.withReviewDeadline
 import com.innovify.skillswap.subscription.infrastructure.subscriptionApi
 
 // subscription: the Student's plan, its limits and the Premium subscription (US05).
@@ -39,7 +41,7 @@ class SubscriptionViewModel(session: SessionStore) : SessionAwareViewModel(sessi
             val response = subscriptionApi.getPlan(userId)
             val body = response.body()
             if (response.isSuccessful && body != null) {
-                plan = body
+                plan = body.withReviewDeadline(loadReviewDeadlinePolicies())
                 true
             } else {
                 errorMessage = when (response.code()) {
@@ -52,6 +54,14 @@ class SubscriptionViewModel(session: SessionStore) : SessionAwareViewModel(sessi
             errorMessage = "No se pudo conectar con el servidor"
             false
         }
+    }
+
+    // US39: el plazo que definió el senior. null si no se pudo leer (se queda el plazo propio del plan).
+    private suspend fun loadReviewDeadlinePolicies(): List<ReviewDeadlinePolicy>? = try {
+        val response = subscriptionApi.getReviewDeadlinePolicies()
+        if (response.isSuccessful) response.body() else null
+    } catch (e: Exception) {
+        null
     }
 
     // Activa Premium (cobro simulado en el servidor) y vuelve a leer el plan. true si quedó activo.

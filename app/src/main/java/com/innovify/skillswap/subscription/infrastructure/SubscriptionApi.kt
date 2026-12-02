@@ -2,6 +2,7 @@ package com.innovify.skillswap.subscription.infrastructure
 
 import com.innovify.skillswap.shared.infrastructure.network.RetrofitClient
 import com.innovify.skillswap.subscription.domain.PlanSubscription
+import com.innovify.skillswap.subscription.domain.ReviewDeadlinePolicy
 import com.innovify.skillswap.subscription.domain.StudentPlan
 import retrofit2.Response
 import retrofit2.http.GET
@@ -23,6 +24,10 @@ interface SubscriptionApi {
     // Cancela la renovación; el plan sigue hasta el fin del periodo pagado. 200 | 403 | 404 | 409 ya venció | 503
     @PATCH("api/v1/subscriptions/{id}/cancel")
     suspend fun cancelSubscription(@Path("id") id: Int): Response<PlanSubscription>
+
+    // US39: plazo de revisión que definió el Verificador senior para cada plan (Premium y Free). 200
+    @GET("api/v1/review-deadline-policies")
+    suspend fun getReviewDeadlinePolicies(): Response<List<ReviewDeadlinePolicy>>
 
 }
 
