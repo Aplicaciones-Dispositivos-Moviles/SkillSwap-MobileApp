@@ -3,6 +3,8 @@ package com.innovify.skillswap
 import com.google.gson.Gson
 import com.innovify.skillswap.subscription.domain.PlanLimits
 import com.innovify.skillswap.subscription.domain.ReviewDeadline
+import com.innovify.skillswap.subscription.domain.ReviewDeadlinePolicy
+import com.innovify.skillswap.subscription.domain.withReviewDeadline
 import com.innovify.skillswap.subscription.domain.StudentPlan
 import com.innovify.skillswap.subscription.domain.canCancel
 import com.innovify.skillswap.iam.domain.cleanInterest
@@ -71,5 +73,18 @@ class PlanAndProfileTest {
         assertFalse(isHttpUrl("ftp://servidor/archivo"))
         assertFalse(isHttpUrl("https://con espacios.com"))
         assertFalse(isHttpUrl("https://"))
+    }
+
+    @Test
+    fun review_deadline_follows_the_senior_policy_of_the_plan() {
+        val raw = """[{"plan":"Premium","amount":24,"unit":"Hours","definedBySenior":true,"updatedByUserId":5,
+            "updatedAt":"2026-12-02T10:00:00Z"},{"plan":"Free","amount":3,"unit":"BusinessDays",
+            "definedBySenior":true,"updatedByUserId":5,"updatedAt":"2026-12-02T10:00:00Z"}]"""
+        val policies = Gson().fromJson(raw, Array<ReviewDeadlinePolicy>::class.java).toList()
+        val free = StudentPlan("Free", PlanLimits(1, 3, 3, ReviewDeadline(5, "BusinessDays")), null)
+        assertEquals("3 días hábiles", free.withReviewDeadline(policies).limits.reviewDeadline?.label())
+        // Without policies (the request failed) the plan keeps its own deadline
+        assertEquals("5 días hábiles", free.withReviewDeadline(null).limits.reviewDeadline?.label())
+        assertEquals("5 días hábiles", free.withReviewDeadline(emptyList()).limits.reviewDeadline?.label())
     }
 }
