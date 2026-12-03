@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.google.gson.Gson
+import com.innovify.skillswap.R
 import com.innovify.skillswap.assessment.domain.AssessmentAttempt
 import com.innovify.skillswap.assessment.domain.AssessmentBlueprint
 import com.innovify.skillswap.assessment.domain.MiniProjectSubmission
@@ -228,7 +229,7 @@ class QuizViewModel(session: SessionStore) : SessionAwareViewModel(session) {
                 showQuiz(local, progress) // sin internet se muestra el último resultado guardado
                 return true
             }
-            errorMessage = "Necesitas internet para descargar el quiz la primera vez"
+            errorMessage = text(R.string.quiz_error_first_offline)
             return false
         }
         return try {
@@ -240,13 +241,13 @@ class QuizViewModel(session: SessionStore) : SessionAwareViewModel(session) {
                 true
             } else {
                 errorMessage = when (response.code()) {
-                    503 -> "El servicio de IA no pudo generar el quiz. Intenta de nuevo en un momento"
-                    else -> messageFrom(response, "No se pudo generar el quiz (${response.code()})")
+                    503 -> text(R.string.quiz_error_ai)
+                    else -> messageFrom(response, text(R.string.quiz_error_generate_code, response.code()))
                 }
                 false
             }
         } catch (e: Exception) {
-            errorMessage = "No se pudo generar el quiz. Revisa tu conexión"
+            errorMessage = text(R.string.quiz_error_generate_connection)
             false
         }
     }
@@ -270,17 +271,17 @@ class QuizViewModel(session: SessionStore) : SessionAwareViewModel(session) {
         try {
             QuizDao(db(context)).saveProgress(quiz.id, quiz.pathNodeId, answers, "Pending")
         } catch (e: Exception) {
-            quizMessage = "No se pudieron guardar tus respuestas en el teléfono"
+            quizMessage = text(R.string.quiz_error_save_local)
             return
         }
         quizStatus = "Pending"
         if (!connectivity.isOnline) {
-            quizMessage = "Sin conexión.\nTus respuestas quedaron guardadas y se enviarán cuando vuelva internet."
+            quizMessage = text(R.string.quiz_saved_offline)
             return
         }
         val sent = sendAttempt(context, QuizProgress(quiz.id, quiz.pathNodeId, answers, "Pending", null))
         quizMessage = if (sent != null) ""
-        else errorMessage + "\nTus respuestas siguen guardadas y se reenviarán al reconectar."
+        else errorMessage + "\n" + text(R.string.quiz_kept_will_resend)
     }
 
     // When internet returns, the open quiz screen and the navigation's resend can both try to send the same
@@ -335,11 +336,11 @@ class QuizViewModel(session: SessionStore) : SessionAwareViewModel(session) {
                 body
             } else {
                 lastSendCode = response.code()
-                errorMessage = messageFrom(response, "No se pudo enviar el quiz (${response.code()})")
+                errorMessage = messageFrom(response, text(R.string.quiz_error_send_code, response.code()))
                 null
             }
         } catch (e: Exception) {
-            errorMessage = "No se pudo enviar el quiz. Revisa tu conexión"
+            errorMessage = text(R.string.quiz_error_send_connection)
             null
         }
     }
@@ -365,14 +366,14 @@ class QuizViewModel(session: SessionStore) : SessionAwareViewModel(session) {
         val quiz = blueprint ?: return false
         if (quizStatus != "Pending") return false
         if (!connectivity.isOnline) {
-            quizMessage = "Sin conexión.\nTus respuestas siguen guardadas y se enviarán cuando vuelva internet."
+            quizMessage = text(R.string.quiz_still_saved_offline)
             return false
         }
         val sent = sendAttempt(context, QuizProgress(quiz.id, quiz.pathNodeId, answers, "Pending", null))
         quizMessage = when {
             sent != null -> ""
-            quizWasRejected() -> errorMessage + "\nEl servidor rechazó este intento. Puedes descartarlo y pedir un quiz nuevo."
-            else -> errorMessage + "\nTus respuestas siguen guardadas."
+            quizWasRejected() -> errorMessage + "\n" + text(R.string.quiz_rejected_by_server)
+            else -> errorMessage + "\n" + text(R.string.quiz_still_saved)
         }
         return sent != null
     }
@@ -385,7 +386,7 @@ class QuizViewModel(session: SessionStore) : SessionAwareViewModel(session) {
         try {
             QuizDao(db(context)).deleteQuiz(nodeId)
         } catch (e: Exception) {
-            errorMessage = "No se pudo descartar el intento guardado"
+            errorMessage = text(R.string.quiz_error_discard)
             return false
         }
         blueprint = null
@@ -425,7 +426,7 @@ class QuizViewModel(session: SessionStore) : SessionAwareViewModel(session) {
             }
         }
         if (local == null || progress == null || progress.status != "Sent" || progress.resultJson == null) {
-            errorMessage = "Todavía no tienes un resultado de quiz para este nodo"
+            errorMessage = text(R.string.quiz_error_no_result)
             return false
         }
         showQuiz(local, progress)

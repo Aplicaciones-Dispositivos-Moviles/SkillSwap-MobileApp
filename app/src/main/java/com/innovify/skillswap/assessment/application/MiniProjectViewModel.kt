@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.innovify.skillswap.R
 import com.innovify.skillswap.assessment.domain.MiniProject
 import com.innovify.skillswap.assessment.domain.MiniProjectSubmission
 import com.innovify.skillswap.assessment.domain.SubmitMiniProjectRequest
@@ -52,7 +53,7 @@ class MiniProjectViewModel(
                 showProject(cached, try { MiniProjectDao(db).findSubmission(nodeId) } catch (e: Exception) { null })
                 true
             } else {
-                errorMessage = "Necesitas internet para ver el proyecto la primera vez"
+                errorMessage = text(R.string.project_error_first_offline)
                 false
             }
         }
@@ -73,13 +74,13 @@ class MiniProjectViewModel(
                 true
             } else {
                 errorMessage = when (response.code()) {
-                    503 -> "El servicio de IA no pudo generar el proyecto. Intenta de nuevo en un momento"
-                    else -> messageFrom(response, "No se pudo abrir el proyecto (${response.code()})")
+                    503 -> text(R.string.project_error_ai)
+                    else -> messageFrom(response, text(R.string.project_error_open_code, response.code()))
                 }
                 false
             }
         } catch (e: Exception) {
-            errorMessage = "No se pudo abrir el proyecto. Revisa tu conexión"
+            errorMessage = text(R.string.project_error_open_connection)
             false
         }
     }
@@ -88,7 +89,7 @@ class MiniProjectViewModel(
     suspend fun submitProject(context: Context, repositoryUrl: String): Boolean {
         val current = project ?: return false
         if (!connectivity.isOnline) {
-            errorMessage = "Necesitas internet para entregar el proyecto"
+            errorMessage = text(R.string.project_error_submit_offline)
             return false
         }
         return try {
@@ -105,13 +106,13 @@ class MiniProjectViewModel(
                 true
             } else {
                 errorMessage = when (response.code()) {
-                    400 -> messageFrom(response, "El enlace del repositorio no es válido")
-                    else -> messageFrom(response, "No se pudo entregar el proyecto (${response.code()})")
+                    400 -> messageFrom(response, text(R.string.project_error_repo_url))
+                    else -> messageFrom(response, text(R.string.project_error_submit_code, response.code()))
                 }
                 false
             }
         } catch (e: Exception) {
-            errorMessage = "No se pudo entregar el proyecto. Revisa tu conexión"
+            errorMessage = text(R.string.project_error_submit_connection)
             false
         }
     }
@@ -125,7 +126,7 @@ class MiniProjectViewModel(
     suspend fun refreshSubmission(context: Context): Boolean {
         val current = projectSubmission ?: return false
         if (!connectivity.isOnline) {
-            errorMessage = "Necesitas internet para ver el resultado de la evaluación"
+            errorMessage = text(R.string.project_error_result_offline)
             return false
         }
         return try {
@@ -139,11 +140,11 @@ class MiniProjectViewModel(
                 projectSubmission = body
                 true
             } else {
-                errorMessage = messageFrom(response, "No se pudo leer el resultado de la evaluación (${response.code()})")
+                errorMessage = messageFrom(response, text(R.string.project_error_result_code, response.code()))
                 false
             }
         } catch (e: Exception) {
-            errorMessage = "No se pudo conectar con el servidor"
+            errorMessage = text(R.string.error_server_unreachable)
             false
         }
     }

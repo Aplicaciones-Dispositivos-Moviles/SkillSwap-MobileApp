@@ -29,14 +29,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
+import com.innovify.skillswap.R
 import com.innovify.skillswap.finaldemonstration.domain.MAX_VIDEO_BYTES
 import com.innovify.skillswap.finaldemonstration.domain.MAX_VIDEO_SECONDS
-import com.innovify.skillswap.finaldemonstration.domain.modalityLabel
+import com.innovify.skillswap.shared.presentation.components.rememberTexts
 import com.innovify.skillswap.shared.presentation.theme.Error
 import com.innovify.skillswap.shared.presentation.theme.TextSecondary
 import com.innovify.skillswap.finaldemonstration.application.FinalDemonstrationViewModel
@@ -92,7 +94,7 @@ fun DemonstrationVideo(viewModel: FinalDemonstrationViewModel, context: Context,
             record.launch(intent)
         } catch (e: ActivityNotFoundException) {
             recordingPath = null
-            Toast.makeText(context, "No hay una aplicación de cámara para grabar video", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, context.getString(R.string.video_no_camera_app), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -102,7 +104,7 @@ fun DemonstrationVideo(viewModel: FinalDemonstrationViewModel, context: Context,
             openCamera()
         } else {
             Toast.makeText(
-                context, "Se necesitan los permisos de cámara y micrófono para grabar tu demostración",
+                context, context.getString(R.string.video_permissions),
                 Toast.LENGTH_LONG
             ).show()
         }
@@ -115,13 +117,13 @@ fun DemonstrationVideo(viewModel: FinalDemonstrationViewModel, context: Context,
             .verticalScroll(rememberScrollState())
             .padding(top = 40.dp, bottom = 32.dp, start = 16.dp, end = 24.dp)
     ) {
-        ScreenTopBar(title = "Video de tu demostración", onBack = { nav.popBackStack() })
+        ScreenTopBar(title = stringResource(R.string.video_title), onBack = { nav.popBackStack() })
         OfflineBanner(viewModel.connectivity, viewModel.showingCache)
 
         Column(modifier = Modifier.padding(start = 8.dp)) {
             if (demo == null || !demo.canUploadVideo()) {
                 Text(
-                    text = "Primero programa tu demostración final. El video se sube después de programarla.",
+                    text = stringResource(R.string.video_schedule_first),
                     style = MaterialTheme.typography.bodyLarge
                 )
                 Button(
@@ -130,24 +132,25 @@ fun DemonstrationVideo(viewModel: FinalDemonstrationViewModel, context: Context,
                         .fillMaxWidth()
                         .padding(top = 24.dp)
                         .height(52.dp)
-                ) { Text(text = "Volver") }
+                ) { Text(text = stringResource(R.string.common_back)) }
             } else {
-                Text(text = modalityLabel(demo.modality), style = MaterialTheme.typography.headlineSmall)
+                val texts = rememberTexts()
+                Text(text = modalityLabel(texts, demo.modality), style = MaterialTheme.typography.headlineSmall)
                 Text(
-                    text = "Graba un video corto de tu demostración. Debe verse y oírse con claridad que eres tú quien lo realiza.",
+                    text = stringResource(R.string.video_instructions),
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary,
                     modifier = Modifier.padding(top = 4.dp)
                 )
                 Text(
-                    text = "Hasta ${MAX_VIDEO_SECONDS / 60} minutos y 25 MB. Se graba en calidad baja para que quepa.",
+                    text = stringResource(R.string.video_limits, MAX_VIDEO_SECONDS / 60),
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary,
                     modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)
                 )
                 if (demo.hasVideo) {
                     Text(
-                        text = "Ya enviaste un video el ${localDate(demo.videoSubmittedAt)}. Puedes reemplazarlo hasta que el Verificador lo revise.",
+                        text = stringResource(R.string.video_already_sent, localDate(demo.videoSubmittedAt, texts)),
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary,
                         modifier = Modifier.padding(bottom = 16.dp)
@@ -165,17 +168,17 @@ fun DemonstrationVideo(viewModel: FinalDemonstrationViewModel, context: Context,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp)
-                ) { Text(text = if (video == null) "Grabar video" else "Grabar de nuevo") }
+                ) { Text(text = stringResource(if (video == null) R.string.video_record else R.string.video_record_again)) }
 
                 if (video != null) {
                     Text(
-                        text = "Video grabado: " + String.format("%.1f MB", video.length() / 1048576.0),
+                        text = stringResource(R.string.video_recorded_size, video.length() / 1048576.0),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(top = 16.dp)
                     )
                     if (tooBig) {
                         Text(
-                            text = "Pesa más de 25 MB. Graba uno más corto.",
+                            text = stringResource(R.string.video_too_big),
                             style = MaterialTheme.typography.bodySmall,
                             color = Error
                         )
@@ -193,7 +196,7 @@ fun DemonstrationVideo(viewModel: FinalDemonstrationViewModel, context: Context,
                                         video.delete()
                                         videoPath = null
                                         Toast.makeText(
-                                            context, "Video enviado. El Verificador lo revisará", Toast.LENGTH_LONG
+                                            context, context.getString(R.string.video_sent), Toast.LENGTH_LONG
                                         ).show()
                                         nav.popBackStack()
                                     } else {
@@ -208,16 +211,18 @@ fun DemonstrationVideo(viewModel: FinalDemonstrationViewModel, context: Context,
                             .height(52.dp)
                     ) {
                         Text(
-                            text = when {
-                                sending -> "Subiendo…"
-                                !viewModel.connectivity.isOnline -> "Necesitas internet para subir"
-                                else -> "Subir video"
-                            }
+                            text = stringResource(
+                                when {
+                                    sending -> R.string.common_uploading
+                                    !viewModel.connectivity.isOnline -> R.string.video_upload_offline
+                                    else -> R.string.video_upload
+                                }
+                            )
                         )
                     }
                     if (sending) {
                         Text(
-                            text = "Puede tardar según tu conexión. No cierres la pantalla.",
+                            text = stringResource(R.string.video_upload_wait),
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary,
                             modifier = Modifier.padding(top = 8.dp)

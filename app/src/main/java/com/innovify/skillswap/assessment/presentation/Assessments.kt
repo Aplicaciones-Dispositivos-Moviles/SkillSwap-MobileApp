@@ -37,11 +37,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
+import com.innovify.skillswap.R
+import com.innovify.skillswap.shared.presentation.components.rememberTexts
 import com.innovify.skillswap.assessment.application.AssessmentKind
 import com.innovify.skillswap.assessment.application.AttentionItem
 import com.innovify.skillswap.assessment.application.AttentionReason
@@ -148,28 +151,30 @@ fun Assessments(
         ) {
             item {
                 OfflineBanner(learningPathViewModel.connectivity, learningPathViewModel.showingCache)
-                ScreenTitle("Evaluaciones")
+                ScreenTitle(stringResource(R.string.tab_assessments))
             }
 
             when {
-                loading -> item { LoadingBlock("Cargando tus evaluaciones…") }
+                loading -> item { LoadingBlock(stringResource(R.string.assessments_loading)) }
 
                 path == null && nodes.isEmpty() -> item {
                     MessageBlock(
                         icon = Icons.Filled.Home,
-                        title = "Aún no tienes evaluaciones",
-                        body = "Cuando tengas una ruta, aquí verás tus quizzes, miniproyectos y casos de revisión.",
-                        actionLabel = "Ir a Mi ruta",
+                        title = stringResource(R.string.assessments_empty_title),
+                        body = stringResource(R.string.assessments_empty_body),
+                        actionLabel = stringResource(R.string.assessments_go_to_path),
                         onAction = { nav.openTab(StudentTab.Path) }
                     )
                 }
 
                 else -> {
-                    item { SectionHeader("Requieren tu atención", modifier = Modifier.padding(top = 0.dp)) }
+                    item {
+                        SectionHeader(stringResource(R.string.assessments_attention), modifier = Modifier.padding(top = 0.dp))
+                    }
                     if (overview.attention.isEmpty()) {
                         item {
                             Text(
-                                "Nada pendiente por ahora. Cuando un nodo esté listo para su quiz o tengas un caso abierto, aparecerá aquí.",
+                                stringResource(R.string.assessments_nothing_pending),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = TextSecondary
                             )
@@ -184,11 +189,11 @@ fun Assessments(
                         }
                     }
 
-                    item { SectionHeader("Historial") }
+                    item { SectionHeader(stringResource(R.string.assessments_history)) }
                     if (overview.history.isEmpty()) {
                         item {
                             Text(
-                                "Aún no tienes evaluaciones calificadas.",
+                                stringResource(R.string.assessments_no_history),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = TextSecondary
                             )
@@ -205,7 +210,7 @@ fun Assessments(
                     }
                     item {
                         Text(
-                            "Se muestran las evaluaciones guardadas en este teléfono.",
+                            stringResource(R.string.assessments_saved_note),
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary,
                             modifier = Modifier.padding(top = 4.dp)
@@ -223,9 +228,9 @@ private fun AttentionCard(item: AttentionItem, onOpen: () -> Unit, onQuiz: () ->
         OutlinedSurface(borderColor = SkillBlueContainer, onClick = onOpen) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    StatePill("Caso de verificación", SkillBlueDark, SkillBlueContainer, Icons.Filled.Refresh)
+                    StatePill(stringResource(R.string.assessments_case_pill), SkillBlueDark, SkillBlueContainer, Icons.Filled.Refresh)
                     Text(
-                        "Caso #${item.caseId} · ${item.skillName}",
+                        stringResource(R.string.assessments_case_title, item.caseId ?: 0, item.skillName),
                         style = MaterialTheme.typography.titleSmall,
                         color = TextPrimary,
                         maxLines = 1,
@@ -233,30 +238,34 @@ private fun AttentionCard(item: AttentionItem, onOpen: () -> Unit, onQuiz: () ->
                         modifier = Modifier.padding(top = 8.dp)
                     )
                     Text(
-                        "Toca para ver su estado y la decisión del Verificador",
+                        stringResource(R.string.assessments_case_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )
                 }
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Ver caso", tint = TextSecondary)
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = stringResource(R.string.assessments_see_case),
+                    tint = TextSecondary
+                )
             }
         }
         return
     }
 
     val project = item.reason == AttentionReason.ProjectEvaluating
-    val title = if (project) "Miniproyecto · ${item.skillName}" else "Quiz de ${item.skillName}"
+    val title = stringResource(if (project) R.string.assessments_project_title else R.string.assessments_quiz_title, item.skillName)
     val subtitle = when (item.reason) {
-        AttentionReason.UnsentQuiz -> "Respuestas guardadas sin enviar · se envían con internet"
-        AttentionReason.QuizInProgress -> "En curso · ${item.answered} de ${item.total} respondidas"
-        AttentionReason.ReadyForQuiz -> "Certificado vinculado · listo para rendir"
-        AttentionReason.ProjectEvaluating -> "La IA está evaluando tu entrega"
+        AttentionReason.UnsentQuiz -> stringResource(R.string.assessments_unsent)
+        AttentionReason.QuizInProgress -> stringResource(R.string.assessments_in_progress, item.answered, item.total)
+        AttentionReason.ReadyForQuiz -> stringResource(R.string.assessments_ready)
+        AttentionReason.ProjectEvaluating -> stringResource(R.string.assessments_project_evaluating)
         AttentionReason.CaseInReview -> ""
     }
     val action = when (item.reason) {
-        AttentionReason.UnsentQuiz -> "Enviar"
-        AttentionReason.QuizInProgress -> "Continuar"
-        AttentionReason.ReadyForQuiz -> "Rendir"
+        AttentionReason.UnsentQuiz -> stringResource(R.string.assessments_action_send)
+        AttentionReason.QuizInProgress -> stringResource(R.string.common_continue)
+        AttentionReason.ReadyForQuiz -> stringResource(R.string.assessments_action_take)
         else -> null
     }
     OutlinedSurface(onClick = onOpen) {
@@ -286,6 +295,7 @@ private fun AttentionCard(item: AttentionItem, onOpen: () -> Unit, onQuiz: () ->
 @Composable
 private fun HistoryRow(item: HistoryItem, onClick: () -> Unit) {
     val quiz = item.kind == AssessmentKind.Quiz
+    val texts = rememberTexts()
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -302,7 +312,7 @@ private fun HistoryRow(item: HistoryItem, onClick: () -> Unit) {
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                (if (quiz) "Quiz · " else "Miniproyecto · ") + item.skillName,
+                stringResource(if (quiz) R.string.assessments_history_quiz else R.string.assessments_project_title, item.skillName),
                 style = MaterialTheme.typography.titleSmall,
                 color = TextPrimary,
                 maxLines = 1,
@@ -310,8 +320,8 @@ private fun HistoryRow(item: HistoryItem, onClick: () -> Unit) {
             )
             Text(
                 listOfNotNull(
-                    item.dateMillis?.let { shortDate(it) },
-                    if (quiz) "ver resultado" else "ver entrega"
+                    item.dateMillis?.let { shortDate(texts, it) },
+                    stringResource(if (quiz) R.string.assessments_see_result else R.string.assessments_see_submission)
                 ).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary
@@ -320,9 +330,9 @@ private fun HistoryRow(item: HistoryItem, onClick: () -> Unit) {
         Spacer(Modifier.width(8.dp))
         Column(horizontalAlignment = Alignment.End) {
             when (item.passed) {
-                true -> StatePill("Aprobado", Success, SuccessContainer, Icons.Filled.CheckCircle)
-                false -> StatePill("No aprobado", Error, ErrorContainer, Icons.Filled.Close)
-                null -> StatePill("Revisado", SkillBlueDark, SkillBlueContainer, Icons.Filled.Info)
+                true -> StatePill(stringResource(R.string.assessments_passed), Success, SuccessContainer, Icons.Filled.CheckCircle)
+                false -> StatePill(stringResource(R.string.assessments_not_passed), Error, ErrorContainer, Icons.Filled.Close)
+                null -> StatePill(stringResource(R.string.assessments_reviewed), SkillBlueDark, SkillBlueContainer, Icons.Filled.Info)
             }
             if (item.score != null) {
                 Text(

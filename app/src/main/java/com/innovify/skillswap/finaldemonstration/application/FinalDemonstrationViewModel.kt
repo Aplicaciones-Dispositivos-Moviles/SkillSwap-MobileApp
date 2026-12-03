@@ -3,6 +3,7 @@ package com.innovify.skillswap.finaldemonstration.application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.innovify.skillswap.R
 import com.innovify.skillswap.finaldemonstration.domain.FinalDemonstration
 import com.innovify.skillswap.finaldemonstration.domain.MAX_VIDEO_BYTES
 import com.innovify.skillswap.finaldemonstration.domain.RescheduleDemonstrationRequest
@@ -36,7 +37,7 @@ class FinalDemonstrationViewModel(
     // Public username of the assigned Verificador (null until it loads or if it cannot be read)
     var verifierUsername: String? by mutableStateOf(null)
 
-    // Reads the public profile of the Verificador; a failure only leaves the generic "Asignado" label
+    // Reads the public profile of the Verificador; a failure only leaves the generic "Assigned" label
     suspend fun loadVerifierUsername(verifierUserId: Int) {
         verifierUsername = try {
             iamApi.getPublicUser(verifierUserId).body()?.username
@@ -48,7 +49,7 @@ class FinalDemonstrationViewModel(
     // Carga las demostraciones del Estudiante y se queda con la del push o, si no, la de la ruta actual
     suspend fun loadDemonstration(): Boolean {
         if (!connectivity.isOnline) {
-            errorMessage = "Necesitas internet para ver tu demostración final"
+            errorMessage = text(R.string.demo_error_offline)
             return false
         }
         return try {
@@ -61,11 +62,11 @@ class FinalDemonstrationViewModel(
                     ?: body.firstOrNull { it.learningPathId == learningPath.path?.id && it.status != "Cancelled" }
                 true
             } else {
-                errorMessage = messageFrom(response, "No se pudo cargar tu demostración (${response.code()})")
+                errorMessage = messageFrom(response, text(R.string.demo_error_load_code, response.code()))
                 false
             }
         } catch (e: Exception) {
-            errorMessage = "No se pudo conectar con el servidor"
+            errorMessage = text(R.string.error_server_unreachable)
             false
         }
     }
@@ -73,7 +74,7 @@ class FinalDemonstrationViewModel(
     suspend fun scheduleDemonstration(modality: String, scheduledAt: Instant): Boolean {
         val pathId = learningPath.path?.id
         if (pathId == null) {
-            errorMessage = "Necesitas una ruta completada para programar la demostración"
+            errorMessage = text(R.string.demo_error_needs_path)
             return false
         }
         return demonstrationCall {
@@ -101,19 +102,19 @@ class FinalDemonstrationViewModel(
     suspend fun uploadDemonstrationVideo(file: File): Boolean {
         val id = demonstration?.id
         if (id == null) {
-            errorMessage = "Primero programa tu demostración"
+            errorMessage = text(R.string.demo_error_schedule_first)
             return false
         }
         if (!connectivity.isOnline) {
-            errorMessage = "Necesitas internet para subir el video"
+            errorMessage = text(R.string.demo_error_video_offline)
             return false
         }
         if (!file.exists() || file.length() == 0L) {
-            errorMessage = "No se encontró el video grabado"
+            errorMessage = text(R.string.demo_error_video_missing)
             return false
         }
         if (file.length() > MAX_VIDEO_BYTES) {
-            errorMessage = "El video pesa más de 25 MB. Graba uno más corto"
+            errorMessage = text(R.string.demo_error_video_too_large)
             return false
         }
         return try {
@@ -126,17 +127,17 @@ class FinalDemonstrationViewModel(
                 true
             } else {
                 errorMessage = when (response.code()) {
-                    403 -> "Esta demostración no es tuya"
-                    409 -> messageFrom(response, "La demostración ya fue revisada o cancelada")
-                    413 -> "El video pesa más de 25 MB. Graba uno más corto"
-                    415 -> "El video debe ser MP4, WebM o QuickTime"
-                    502 -> "No se pudo guardar el video. Intenta de nuevo"
-                    else -> messageFrom(response, "No se pudo subir el video (${response.code()})")
+                    403 -> text(R.string.demo_error_not_yours)
+                    409 -> messageFrom(response, text(R.string.demo_error_already_reviewed))
+                    413 -> text(R.string.demo_error_video_too_large)
+                    415 -> text(R.string.demo_error_video_type)
+                    502 -> text(R.string.demo_error_video_storage)
+                    else -> messageFrom(response, text(R.string.demo_error_video_code, response.code()))
                 }
                 false
             }
         } catch (e: Exception) {
-            errorMessage = "No se pudo conectar con el servidor"
+            errorMessage = text(R.string.error_server_unreachable)
             false
         }
     }
@@ -151,15 +152,15 @@ class FinalDemonstrationViewModel(
                 true
             } else {
                 errorMessage = when (response.code()) {
-                    400 -> messageFrom(response, "Revisa la modalidad y la fecha")
-                    403 -> "Esta demostración no es tuya"
-                    404 -> messageFrom(response, "No encontramos la demostración")
-                    else -> messageFrom(response, "No se pudo completar la acción (${response.code()})")
+                    400 -> messageFrom(response, text(R.string.demo_error_invalid))
+                    403 -> text(R.string.demo_error_not_yours)
+                    404 -> messageFrom(response, text(R.string.demo_error_not_found))
+                    else -> messageFrom(response, text(R.string.demo_error_action_code, response.code()))
                 }
                 false
             }
         } catch (e: Exception) {
-            errorMessage = "No se pudo conectar con el servidor"
+            errorMessage = text(R.string.error_server_unreachable)
             false
         }
     }
