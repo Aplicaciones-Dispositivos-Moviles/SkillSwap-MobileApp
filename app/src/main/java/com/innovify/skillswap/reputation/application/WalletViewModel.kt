@@ -3,6 +3,7 @@ package com.innovify.skillswap.reputation.application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.innovify.skillswap.R
 import com.innovify.skillswap.reputation.domain.CreditTransaction
 import com.innovify.skillswap.reputation.domain.Wallet
 import com.innovify.skillswap.reputation.infrastructure.walletApi
@@ -29,11 +30,11 @@ class WalletViewModel(session: SessionStore) : SessionAwareViewModel(session) {
     suspend fun loadWallet(): Boolean {
         val userId = session.user?.id
         if (userId == null) {
-            errorMessage = "Inicia sesión para ver tu billetera"
+            errorMessage = text(R.string.wallet_error_signed_out)
             return false
         }
         if (!connectivity.isOnline) {
-            errorMessage = "Necesitas internet para ver tu billetera"
+            errorMessage = text(R.string.wallet_error_offline)
             return false
         }
         return try {
@@ -53,16 +54,16 @@ class WalletViewModel(session: SessionStore) : SessionAwareViewModel(session) {
             transactions = transactionsBody
             true
         } catch (e: Exception) {
-            errorMessage = "No se pudo conectar con el servidor"
+            errorMessage = text(R.string.error_server_unreachable)
             false
         }
     }
 
     private fun walletError(response: Response<*>): String {
         return when (response.code()) {
-            403 -> "Esta billetera no es tuya"
-            404 -> messageFrom(response, "No encontramos tu billetera")
-            else -> messageFrom(response, "No se pudo cargar tu billetera (${response.code()})")
+            403 -> text(R.string.wallet_error_not_yours)
+            404 -> messageFrom(response, text(R.string.wallet_error_not_found))
+            else -> messageFrom(response, text(R.string.wallet_error_code, response.code()))
         }
     }
 }
