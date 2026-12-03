@@ -37,10 +37,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
+import com.innovify.skillswap.R
 import com.innovify.skillswap.shared.presentation.theme.SkillBlue
 import com.innovify.skillswap.iam.infrastructure.BiometricVault
 import com.innovify.skillswap.iam.application.SessionViewModel
@@ -80,7 +82,7 @@ fun Login(viewModel: SessionViewModel, context: Context, nav: NavHostController)
                             biometricReady = false
                             Toast.makeText(
                                 context,
-                                "Tu contraseña cambió. Entra con ella y vuelve a activar el acceso biométrico",
+                                context.getString(R.string.login_password_changed),
                                 Toast.LENGTH_LONG
                             ).show()
                         } else {
@@ -102,19 +104,19 @@ fun Login(viewModel: SessionViewModel, context: Context, nav: NavHostController)
     ) {
         // Marca: el logo de SkillSwap (res/drawable-nodpi/skillswap_logo.png)
         Image(
-            painter = painterResource(id = com.innovify.skillswap.R.drawable.skillswap_logo),
-            contentDescription = "SkillSwap",
+            painter = painterResource(id = R.drawable.skillswap_logo),
+            contentDescription = stringResource(R.string.app_name),
             modifier = Modifier.width(260.dp)
         )
         Text(
-            text = "Valida tus habilidades con evidencia real",
+            text = stringResource(R.string.login_tagline),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 12.dp, bottom = 32.dp)
         )
 
         Text(
-            text = "Inicia sesión",
+            text = stringResource(R.string.login_title),
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier
                 .fillMaxWidth()
@@ -122,7 +124,7 @@ fun Login(viewModel: SessionViewModel, context: Context, nav: NavHostController)
         )
 
         Text(
-            text = "Usuario",
+            text = stringResource(R.string.iam_username),
             style = MaterialTheme.typography.labelLarge,
             modifier = Modifier
                 .fillMaxWidth()
@@ -137,7 +139,7 @@ fun Login(viewModel: SessionViewModel, context: Context, nav: NavHostController)
         )
 
         Text(
-            text = "Contraseña",
+            text = stringResource(R.string.iam_password),
             style = MaterialTheme.typography.labelLarge,
             modifier = Modifier
                 .fillMaxWidth()
@@ -149,7 +151,7 @@ fun Login(viewModel: SessionViewModel, context: Context, nav: NavHostController)
             leadingIcon = { Icon(imageVector = Icons.Filled.Lock, contentDescription = null) },
             trailingIcon = {
                 TextButton(onClick = { showPassword = !showPassword }) {
-                    Text(text = if (showPassword) "Ocultar" else "Ver")
+                    Text(text = stringResource(if (showPassword) R.string.iam_hide_password else R.string.iam_show_password))
                 }
             },
             visualTransformation = if (showPassword) VisualTransformation.None
@@ -163,7 +165,7 @@ fun Login(viewModel: SessionViewModel, context: Context, nav: NavHostController)
             enabled = !loading,
             onClick = {
                 if (username.isBlank() || password.isBlank()) {
-                    Toast.makeText(context, "Ingrese usuario y contraseña", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(R.string.login_missing_fields), Toast.LENGTH_SHORT).show()
                 } else {
                     loading = true
                     // La red va en hilo IO (como en la plantilla del profe)
@@ -188,7 +190,7 @@ fun Login(viewModel: SessionViewModel, context: Context, nav: NavHostController)
                 .height(52.dp)
         ) {
             Text(
-                text = if (loading) "Ingresando…" else "Iniciar sesión",
+                text = stringResource(if (loading) R.string.login_signing_in else R.string.login_sign_in),
                 style = MaterialTheme.typography.labelLarge
             )
         }
@@ -202,12 +204,12 @@ fun Login(viewModel: SessionViewModel, context: Context, nav: NavHostController)
                     .height(52.dp)
             ) {
                 Text(
-                    text = "Entrar con huella o rostro",
+                    text = stringResource(R.string.login_biometric),
                     style = MaterialTheme.typography.labelLarge
                 )
             }
             Text(
-                text = "Cuenta: ${BiometricVault.savedUsername(context) ?: ""}",
+                text = stringResource(R.string.login_biometric_account, BiometricVault.savedUsername(context) ?: ""),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp)
@@ -215,7 +217,7 @@ fun Login(viewModel: SessionViewModel, context: Context, nav: NavHostController)
         }
         if (loading) {
             Text(
-                text = "Puede tardar si el servidor estaba dormido",
+                text = stringResource(R.string.common_server_waking_up),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 12.dp)
@@ -226,7 +228,7 @@ fun Login(viewModel: SessionViewModel, context: Context, nav: NavHostController)
             onClick = { nav.navigate("Register") },
             modifier = Modifier.padding(top = 16.dp)
         ) {
-            Text(text = "¿No tienes cuenta? Crear cuenta", style = MaterialTheme.typography.labelLarge)
+            Text(text = stringResource(R.string.login_go_to_register), style = MaterialTheme.typography.labelLarge)
         }
     }
 

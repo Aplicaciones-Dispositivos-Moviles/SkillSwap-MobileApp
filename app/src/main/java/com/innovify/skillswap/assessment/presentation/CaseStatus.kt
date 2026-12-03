@@ -31,10 +31,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
+import com.innovify.skillswap.R
+import com.innovify.skillswap.shared.application.Texts
+import com.innovify.skillswap.shared.presentation.components.rememberTexts
 import com.innovify.skillswap.assessment.application.VerificationCaseViewModel
 import com.innovify.skillswap.assessment.domain.VerificationCase
 import com.innovify.skillswap.assessment.domain.VerificationCaseDetail
@@ -98,23 +102,23 @@ fun caseTimeline(case: VerificationCase): List<StepStatus> {
 // Texto y colores del estado del caso (nunca solo color: el chip siempre lleva texto)
 private class CaseLook(val label: String, val message: String, val color: Color, val container: Color)
 
-private fun lookOf(case: VerificationCase): CaseLook {
+private fun lookOf(texts: Texts, case: VerificationCase): CaseLook {
     return when {
         case.status == "Resolved" && case.decision == "Approved" -> CaseLook(
-            "Aprobado", "Un Verificador aprobó tu entrega: la habilidad quedó demostrada.",
+            texts.get(R.string.case_status_approved), texts.get(R.string.case_message_approved),
             Success, SuccessContainer
         )
         case.status == "Resolved" -> CaseLook(
-            "Rechazado",
-            if (case.canAppeal()) "Un Verificador no aprobó tu entrega. Puedes apelar una vez: otro Verificador la revisará."
-            else "Un Verificador no aprobó tu entrega. Ya usaste tu apelación.",
+            texts.get(R.string.case_status_rejected),
+            texts.get(if (case.canAppeal()) R.string.case_message_rejected_appeal else R.string.case_message_rejected_final),
             Error, ErrorContainer
         )
         case.status == "Assigned" -> CaseLook(
-            "En revisión", "Un Verificador está revisando tu entrega.", SkillBlueDark, SkillBlueContainer
+            texts.get(R.string.demo_status_in_review), texts.get(R.string.case_message_in_review),
+            SkillBlueDark, SkillBlueContainer
         )
         else -> CaseLook(
-            "En espera de un Verificador", "Todavía no hay un Verificador asignado. Vuelve a actualizar más tarde.",
+            texts.get(R.string.case_status_waiting), texts.get(R.string.case_message_waiting),
             Warning, WarningContainer
         )
     }
@@ -156,11 +160,12 @@ fun CaseStatus(viewModel: VerificationCaseViewModel, context: Context, nav: NavH
     val detail = viewModel.caseDetail?.takeIf { it.verificationCase.id == caseId }
     val case = detail?.verificationCase
     val online = viewModel.connectivity.isOnline
+    val texts = rememberTexts()
 
     FlowScaffold(
         topBar = {
             FlowTopBar(
-                title = if (case != null) "Caso #${case.id}" else "Estado del caso",
+                title = if (case != null) stringResource(R.string.case_title_id, case.id) else stringResource(R.string.case_title),
                 onBack = { nav.popBackStack() }
             ) {
                 // Actualizar: vuelve a leer el caso
@@ -174,7 +179,7 @@ fun CaseStatus(viewModel: VerificationCaseViewModel, context: Context, nav: NavH
                     )
                 } else if (case != null) {
                     IconButton(onClick = { load() }, enabled = online) {
-                        Icon(Icons.Filled.Refresh, contentDescription = "Actualizar", tint = TextPrimary)
+                        Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.common_refresh), tint = TextPrimary)
                     }
                 }
             }
@@ -185,11 +190,13 @@ fun CaseStatus(viewModel: VerificationCaseViewModel, context: Context, nav: NavH
             case.canAppeal() -> {
                 {
                     PrimaryActionButton(
-                        text = when {
-                            appealing -> "Enviando…"
-                            !online -> "Necesitas internet para apelar"
-                            else -> "Apelar"
-                        },
+                        text = stringResource(
+                            when {
+                                appealing -> R.string.common_sending
+                                !online -> R.string.case_error_appeal_offline
+                                else -> R.string.case_appeal
+                            }
+                        ),
                         enabled = !appealing && online,
                         loading = appealing,
                         onClick = { confirmAppeal = true }
@@ -200,7 +207,7 @@ fun CaseStatus(viewModel: VerificationCaseViewModel, context: Context, nav: NavH
             case.status != "Resolved" -> {
                 {
                     PrimaryActionButton(
-                        text = if (!online) "Necesitas internet para adjuntar" else "Agregar evidencia",
+                        text = stringResource(if (!online) R.string.case_attach_offline else R.string.case_add_evidence),
                         enabled = !attaching && online,
                         loading = attaching,
                         icon = Icons.Filled.Add,
@@ -218,11 +225,11 @@ fun CaseStatus(viewModel: VerificationCaseViewModel, context: Context, nav: NavH
 
         if (detail == null || case == null) {
             if (loading) {
-                FlowLoading("Cargando el caso…")
+                FlowLoading(stringResource(R.string.case_loading))
             } else {
-                Text(text = "No se pudo cargar el caso.", style = MaterialTheme.typography.bodyLarge)
+                Text(text = stringResource(R.string.case_load_failed), style = MaterialTheme.typography.bodyLarge)
                 SecondaryActionButton(
-                    text = "Reintentar",
+                    text = stringResource(R.string.common_retry),
                     onClick = { load() },
                     modifier = Modifier.padding(top = 16.dp)
                 )
@@ -230,8 +237,8 @@ fun CaseStatus(viewModel: VerificationCaseViewModel, context: Context, nav: NavH
             return@FlowScaffold
         }
 
-        val look = lookOf(case)
-        val typeLabel = if (case.caseType == "MiniProject") "Miniproyecto" else "Quiz"
+        val look = lookOf(texts, case)
+        val typeLabel = stringResource(if (case.caseType == "MiniProject") R.string.case_type_project else R.string.quiz_title)
         FlowChip(text = look.label, color = look.color, container = look.container)
         FlowHeadline(
             title = look.message,
@@ -245,35 +252,36 @@ fun CaseStatus(viewModel: VerificationCaseViewModel, context: Context, nav: NavH
         Column(modifier = Modifier.padding(top = 24.dp)) {
             ProgressStep(
                 status = steps[0],
-                title = "Caso abierto",
-                detail = "Abierto el ${localDate(case.openedAt)}" +
-                    (attempt?.let { " · quiz no aprobado (${it.score}/${it.totalQuestions})" } ?: ""),
+                title = stringResource(R.string.case_step_opened),
+                detail = stringResource(R.string.case_step_opened_on, localDate(case.openedAt, texts)) +
+                    (attempt?.let { " · " + stringResource(R.string.case_step_quiz_failed, it.score, it.totalQuestions) } ?: ""),
                 connector = true
             )
             ProgressStep(
                 status = steps[1],
-                title = "Verificador asignado",
-                detail = if (steps[1] == StepStatus.Active) "Esperando a un Verificador"
-                else (case.assignedAt?.let { localDate(it) + " · " } ?: "") + "su identidad es anónima",
+                title = stringResource(R.string.case_step_assigned),
+                detail = if (steps[1] == StepStatus.Active) stringResource(R.string.case_step_waiting)
+                else (case.assignedAt?.let { localDate(it, texts) + " · " } ?: "") + stringResource(R.string.case_step_anonymous),
                 connector = true
             )
             ProgressStep(
                 status = steps[2],
-                title = "En revisión con rúbrica",
+                title = stringResource(R.string.case_step_review),
                 detail = when {
-                    case.status == "Resolved" -> "Revisión terminada"
-                    case.reviewDueAt != null -> "Revisión esperada antes del ${localDate(case.reviewDueAt)}"
-                    else -> "Pendiente"
+                    case.status == "Resolved" -> stringResource(R.string.case_step_review_done)
+                    case.reviewDueAt != null -> stringResource(R.string.case_step_review_due, localDate(case.reviewDueAt, texts))
+                    else -> stringResource(R.string.common_pending)
                 },
                 connector = true
             )
+            val resolvedOn = case.resolvedAt?.let { " · " + stringResource(R.string.case_step_resolved_on, localDate(it, texts)) } ?: ""
             ProgressStep(
                 status = steps[3],
-                title = "Decisión",
+                title = stringResource(R.string.case_step_decision),
                 detail = when (steps[3]) {
-                    StepStatus.Done -> "Aprobado" + (case.resolvedAt?.let { " · Resuelto el ${localDate(it)}" } ?: "")
-                    StepStatus.Failed -> "Rechazado" + (case.resolvedAt?.let { " · Resuelto el ${localDate(it)}" } ?: "")
-                    else -> "Aprobado, o rechazado con observaciones"
+                    StepStatus.Done -> stringResource(R.string.case_status_approved) + resolvedOn
+                    StepStatus.Failed -> stringResource(R.string.case_status_rejected) + resolvedOn
+                    else -> stringResource(R.string.case_step_decision_pending)
                 },
                 connector = true,
                 isLast = true
@@ -282,14 +290,14 @@ fun CaseStatus(viewModel: VerificationCaseViewModel, context: Context, nav: NavH
 
         // Notas del Verificador (solo cuando ya resolvió)
         if (!case.rubricNotes.isNullOrBlank()) {
-            SectionHeader(title = "Comentarios del Verificador", modifier = Modifier.padding(top = 8.dp))
+            SectionHeader(title = stringResource(R.string.case_verifier_notes), modifier = Modifier.padding(top = 8.dp))
             InfoCard(icon = Icons.Filled.Info, body = case.rubricNotes ?: "", container = NeutralSurface)
         }
 
         // Quiz: se muestran las preguntas falladas (el backend no manda la respuesta correcta)
         val failed = detail.failedQuestions
         if (case.caseType != "MiniProject" && !failed.isNullOrEmpty()) {
-            SectionHeader(title = "Preguntas que fallaste", modifier = Modifier.padding(top = 8.dp))
+            SectionHeader(title = stringResource(R.string.result_failed_questions), modifier = Modifier.padding(top = 8.dp))
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 failed.forEach { item ->
                     OutlinedSurface {
@@ -299,7 +307,7 @@ fun CaseStatus(viewModel: VerificationCaseViewModel, context: Context, nav: NavH
                             color = TextPrimary
                         )
                         Text(
-                            text = "Tu respuesta (incorrecta): " + (item.answers.getOrNull(item.selectedAnswer) ?: "—"),
+                            text = stringResource(R.string.case_wrong_answer, item.answers.getOrNull(item.selectedAnswer) ?: "—"),
                             style = MaterialTheme.typography.bodyMedium,
                             color = Error,
                             modifier = Modifier.padding(top = 5.dp)
@@ -312,7 +320,7 @@ fun CaseStatus(viewModel: VerificationCaseViewModel, context: Context, nav: NavH
         EvidenceCard(detail)
         if (case.status != "Resolved") {
             Text(
-                text = "Puedes agregar evidencia hasta que el Verificador emita su decisión.",
+                text = stringResource(R.string.case_evidence_until_decision),
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary,
                 modifier = Modifier.padding(top = 8.dp)
@@ -322,7 +330,7 @@ fun CaseStatus(viewModel: VerificationCaseViewModel, context: Context, nav: NavH
         if (case.appealCount >= VerificationCase.MAX_APPEALS) {
             InfoCard(
                 icon = Icons.Filled.Info,
-                body = "Apelación enviada. Otro Verificador revisa tu caso.",
+                body = stringResource(R.string.case_appeal_sent_info),
                 container = SkillBlueContainer,
                 modifier = Modifier.padding(top = 16.dp)
             )
@@ -333,13 +341,14 @@ fun CaseStatus(viewModel: VerificationCaseViewModel, context: Context, nav: NavH
     if (showEvidence && case != null && caseId != null) {
         AlertDialog(
             onDismissRequest = { if (!attaching) showEvidence = false },
-            title = { Text(text = "Agregar evidencia") },
+            title = { Text(text = stringResource(R.string.case_add_evidence)) },
             text = {
                 Column {
                     Text(
-                        text = if (case.caseType == "MiniProject")
-                            "Pega el enlace de un repositorio o portafolio. Reemplaza el enlace entregado."
-                        else "Pega el enlace de un repositorio o portafolio que respalde tu entrega.",
+                        text = stringResource(
+                            if (case.caseType == "MiniProject") R.string.case_evidence_hint_project
+                            else R.string.case_evidence_hint_quiz
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary
                     )
@@ -365,7 +374,7 @@ fun CaseStatus(viewModel: VerificationCaseViewModel, context: Context, nav: NavH
                     enabled = !attaching && online,
                     onClick = {
                         if (!isHttpUrl(evidenceUrl)) {
-                            evidenceError = "El enlace debe empezar con http:// o https://"
+                            evidenceError = context.getString(R.string.case_error_evidence_url)
                         } else {
                             attaching = true
                             viewModel.viewModelScope.launch(Dispatchers.IO) {
@@ -378,7 +387,7 @@ fun CaseStatus(viewModel: VerificationCaseViewModel, context: Context, nav: NavH
                                     }
                                     Toast.makeText(
                                         context,
-                                        if (ok) "Evidencia adjuntada" else viewModel.errorMessage,
+                                        if (ok) context.getString(R.string.case_evidence_attached) else viewModel.errorMessage,
                                         Toast.LENGTH_LONG
                                     ).show()
                                 }
@@ -387,17 +396,19 @@ fun CaseStatus(viewModel: VerificationCaseViewModel, context: Context, nav: NavH
                     }
                 ) {
                     Text(
-                        text = when {
-                            attaching -> "Adjuntando…"
-                            !online -> "Necesitas internet para adjuntar"
-                            else -> "Adjuntar enlace"
-                        }
+                        text = stringResource(
+                            when {
+                                attaching -> R.string.case_attaching
+                                !online -> R.string.case_attach_offline
+                                else -> R.string.case_attach_link
+                            }
+                        )
                     )
                 }
             },
             dismissButton = {
                 TextButton(enabled = !attaching, onClick = { showEvidence = false }) {
-                    Text(text = "Cancelar")
+                    Text(text = stringResource(R.string.common_cancel))
                 }
             }
         )
@@ -407,8 +418,8 @@ fun CaseStatus(viewModel: VerificationCaseViewModel, context: Context, nav: NavH
     if (confirmAppeal && caseId != null) {
         AlertDialog(
             onDismissRequest = { confirmAppeal = false },
-            title = { Text(text = "¿Apelar este caso?") },
-            text = { Text(text = "Solo puedes apelar una vez. Otro Verificador revisará tu entrega.") },
+            title = { Text(text = stringResource(R.string.case_appeal_question)) },
+            text = { Text(text = stringResource(R.string.case_appeal_body)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmAppeal = false
@@ -419,18 +430,18 @@ fun CaseStatus(viewModel: VerificationCaseViewModel, context: Context, nav: NavH
                             appealing = false
                             Toast.makeText(
                                 context,
-                                if (ok) "Apelación enviada" else viewModel.errorMessage,
+                                if (ok) context.getString(R.string.case_appeal_sent) else viewModel.errorMessage,
                                 Toast.LENGTH_LONG
                             ).show()
                         }
                     }
                 }) {
-                    Text(text = "Apelar")
+                    Text(text = stringResource(R.string.case_appeal))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { confirmAppeal = false }) {
-                    Text(text = "Cancelar")
+                    Text(text = stringResource(R.string.common_cancel))
                 }
             }
         )
@@ -443,14 +454,15 @@ private fun EvidenceCard(detail: VerificationCaseDetail) {
     val case = detail.verificationCase
     val attempt = detail.attempt
     val url = case.evidenceUrl?.takeIf { it.isNotBlank() }
-    SectionHeader(title = "Evidencia adjunta", modifier = Modifier.padding(top = 8.dp))
+    val texts = rememberTexts()
+    SectionHeader(title = stringResource(R.string.case_evidence_title), modifier = Modifier.padding(top = 8.dp))
     OutlinedSurface {
         var rows = 0
         if (case.caseType != "MiniProject" && attempt != null) {
             EvidenceRow(
                 icon = FlowIcons.Document,
-                title = "Intento del quiz · ${attempt.score}/${attempt.totalQuestions}",
-                detail = "Adjuntado automáticamente · ${localDate(attempt.completedAt)}"
+                title = stringResource(R.string.case_evidence_attempt, attempt.score, attempt.totalQuestions),
+                detail = stringResource(R.string.case_evidence_auto, localDate(attempt.completedAt, texts))
             )
             rows++
         }
@@ -459,14 +471,18 @@ private fun EvidenceCard(detail: VerificationCaseDetail) {
             EvidenceRow(
                 icon = FlowIcons.Link,
                 title = url,
-                detail = if (case.caseType == "MiniProject") "Repositorio entregado" else "Adjunto actual",
+                detail = stringResource(
+                    if (case.caseType == "MiniProject") R.string.case_evidence_repo else R.string.case_evidence_current
+                ),
                 link = true
             )
             rows++
         }
         if (rows == 0) {
             Text(
-                text = if (case.caseType == "MiniProject") "Repositorio entregado: —" else "Aún no hay evidencia adjunta.",
+                text = stringResource(
+                    if (case.caseType == "MiniProject") R.string.case_evidence_repo_none else R.string.case_evidence_none
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextSecondary
             )

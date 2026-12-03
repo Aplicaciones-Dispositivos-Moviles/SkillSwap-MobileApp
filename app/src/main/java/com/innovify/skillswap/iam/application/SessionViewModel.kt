@@ -8,6 +8,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.messaging.FirebaseMessaging
 import com.google.gson.Gson
+import com.innovify.skillswap.R
 import com.innovify.skillswap.assessment.application.VerificationCaseViewModel
 import com.innovify.skillswap.finaldemonstration.application.FinalDemonstrationViewModel
 import com.innovify.skillswap.iam.domain.AuthUser
@@ -108,14 +109,14 @@ class SessionViewModel(
                 true
             } else {
                 errorMessage = when (response.code()) {
-                    400 -> messageFrom(response, "Revisa los datos. El correo debe ser institucional (.edu.pe)")
-                    409 -> messageFrom(response, "Ese usuario o correo ya está registrado")
-                    else -> "No se pudo crear la cuenta (${response.code()})"
+                    400 -> messageFrom(response, text(R.string.register_error_invalid_data))
+                    409 -> messageFrom(response, text(R.string.register_error_taken))
+                    else -> text(R.string.register_error_code, response.code())
                 }
                 false
             }
         } catch (e: Exception) {
-            errorMessage = "No se pudo conectar con el servidor"
+            errorMessage = text(R.string.error_server_unreachable)
             false
         }
     }
@@ -134,15 +135,15 @@ class SessionViewModel(
                 errorMessage = when (response.code()) {
                     401 -> {
                         credentialsRejected = true
-                        "Usuario o contraseña incorrectos"
+                        text(R.string.login_error_credentials)
                     }
-                    403 -> "Verifica tu correo institucional antes de ingresar"
-                    else -> "No se pudo iniciar sesión (${response.code()})"
+                    403 -> text(R.string.login_error_unverified)
+                    else -> text(R.string.login_error_code, response.code())
                 }
                 false
             }
         } catch (e: Exception) {
-            errorMessage = "No se pudo conectar con el servidor"
+            errorMessage = text(R.string.error_server_unreachable)
             false
         }
     }
@@ -164,12 +165,12 @@ class SessionViewModel(
         return try {
             val response = iamApi.signIn(SignInRequest(username, password))
             if (!response.isSuccessful) {
-                errorMessage = if (response.code() == 401) "La contraseña no es correcta"
-                else "No se pudo verificar la contraseña (${response.code()})"
+                errorMessage = if (response.code() == 401) text(R.string.profile_error_wrong_password)
+                else text(R.string.profile_error_check_password, response.code())
             }
             response.isSuccessful
         } catch (e: Exception) {
-            errorMessage = "No se pudo conectar con el servidor"
+            errorMessage = text(R.string.error_server_unreachable)
             false
         }
     }

@@ -25,15 +25,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
+import com.innovify.skillswap.R
+import com.innovify.skillswap.shared.presentation.components.rememberTexts
 import com.innovify.skillswap.subscription.domain.StudentPlan
 import com.innovify.skillswap.subscription.domain.canCancel
 import com.innovify.skillswap.subscription.domain.isCancelled
 import com.innovify.skillswap.subscription.domain.isPremium
-import com.innovify.skillswap.subscription.domain.label
-import com.innovify.skillswap.subscription.domain.totalRoutesLabel
 import com.innovify.skillswap.shared.presentation.theme.Error
 import com.innovify.skillswap.shared.presentation.theme.NeutralSurface
 import com.innovify.skillswap.shared.presentation.theme.SkillBlue
@@ -95,35 +96,34 @@ fun MyPlan(viewModel: SubscriptionViewModel, context: Context, nav: NavHostContr
     if (confirmSubscribe) {
         AlertDialog(
             onDismissRequest = { confirmSubscribe = false },
-            title = { Text(text = "Activar Premium") },
-            text = {
-                Text(
-                    text = "El cobro es simulado en esta versión: no se te cobra dinero real. " +
-                        "Tu plan Premium se activa de inmediato."
-                )
-            },
+            title = { Text(text = stringResource(R.string.plan_activate_premium)) },
+            text = { Text(text = stringResource(R.string.plan_subscribe_body)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmSubscribe = false
-                    act("Premium activado. Ya puedes tener más rutas activas") { viewModel.subscribe() }
-                }) { Text(text = "Activar") }
+                    act(context.getString(R.string.plan_subscribed)) { viewModel.subscribe() }
+                }) { Text(text = stringResource(R.string.plan_activate)) }
             },
-            dismissButton = { TextButton(onClick = { confirmSubscribe = false }) { Text(text = "Cancelar") } }
+            dismissButton = {
+                TextButton(onClick = { confirmSubscribe = false }) { Text(text = stringResource(R.string.common_cancel)) }
+            }
         )
     }
 
     if (confirmCancel) {
         AlertDialog(
             onDismissRequest = { confirmCancel = false },
-            title = { Text(text = "Cancelar suscripción") },
-            text = { Text(text = "Dejará de renovarse, pero mantienes Premium hasta el fin del periodo ya pagado.") },
+            title = { Text(text = stringResource(R.string.plan_cancel_subscription)) },
+            text = { Text(text = stringResource(R.string.plan_cancel_body)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmCancel = false
-                    act("Suscripción cancelada") { viewModel.cancelSubscription() }
-                }) { Text(text = "Sí, cancelar", color = Error) }
+                    act(context.getString(R.string.plan_cancelled)) { viewModel.cancelSubscription() }
+                }) { Text(text = stringResource(R.string.plan_cancel_confirm), color = Error) }
             },
-            dismissButton = { TextButton(onClick = { confirmCancel = false }) { Text(text = "Volver") } }
+            dismissButton = {
+                TextButton(onClick = { confirmCancel = false }) { Text(text = stringResource(R.string.common_back)) }
+            }
         )
     }
 
@@ -133,14 +133,14 @@ fun MyPlan(viewModel: SubscriptionViewModel, context: Context, nav: NavHostContr
             .verticalScroll(rememberScrollState())
             .padding(top = 40.dp, bottom = 32.dp, start = 16.dp, end = 24.dp)
     ) {
-        ScreenTopBar(title = "Mi plan", onBack = { nav.popBackStack() })
+        ScreenTopBar(title = stringResource(R.string.profile_my_plan), onBack = { nav.popBackStack() })
         OfflineBanner(viewModel.connectivity, viewModel.showingCache)
 
         Column(modifier = Modifier.padding(start = 8.dp)) {
             if (loading && plan == null) {
-                Text(text = "Cargando…", style = MaterialTheme.typography.bodyLarge)
+                Text(text = stringResource(R.string.common_loading), style = MaterialTheme.typography.bodyLarge)
             } else if (plan == null) {
-                Text(text = error ?: "No se pudo cargar tu plan", color = Error)
+                Text(text = error ?: stringResource(R.string.plan_error_load), color = Error)
                 Button(
                     enabled = viewModel.connectivity.isOnline,
                     onClick = { load() },
@@ -148,7 +148,13 @@ fun MyPlan(viewModel: SubscriptionViewModel, context: Context, nav: NavHostContr
                         .fillMaxWidth()
                         .padding(top = 16.dp)
                         .height(52.dp)
-                ) { Text(text = if (viewModel.connectivity.isOnline) "Reintentar" else "Necesitas internet") }
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (viewModel.connectivity.isOnline) R.string.common_retry else R.string.common_needs_internet
+                        )
+                    )
+                }
             } else {
                 PlanContent(plan)
                 val subscription = plan.subscription
@@ -163,11 +169,13 @@ fun MyPlan(viewModel: SubscriptionViewModel, context: Context, nav: NavHostContr
                             .height(52.dp)
                     ) {
                         Text(
-                            text = when {
-                                working -> "Activando…"
-                                !viewModel.connectivity.isOnline -> "Necesitas internet"
-                                else -> "Activar Premium"
-                            }
+                            text = stringResource(
+                                when {
+                                    working -> R.string.plan_activating
+                                    !viewModel.connectivity.isOnline -> R.string.common_needs_internet
+                                    else -> R.string.plan_activate_premium
+                                }
+                            )
                         )
                     }
                 } else if (subscription != null && subscription.canCancel()) {
@@ -178,7 +186,7 @@ fun MyPlan(viewModel: SubscriptionViewModel, context: Context, nav: NavHostContr
                             .fillMaxWidth()
                             .padding(top = 24.dp)
                             .height(52.dp)
-                    ) { Text(text = if (working) "Cancelando…" else "Cancelar suscripción") }
+                    ) { Text(text = stringResource(if (working) R.string.plan_cancelling else R.string.plan_cancel_subscription)) }
                 }
 
                 OutlinedButton(
@@ -187,13 +195,13 @@ fun MyPlan(viewModel: SubscriptionViewModel, context: Context, nav: NavHostContr
                         .fillMaxWidth()
                         .padding(top = 12.dp)
                         .height(52.dp)
-                ) { Text(text = "Ver mis rutas") }
+                ) { Text(text = stringResource(R.string.plan_see_paths)) }
 
                 TextButton(
                     enabled = !loading && !working && viewModel.connectivity.isOnline,
                     onClick = { load() },
                     modifier = Modifier.padding(top = 8.dp)
-                ) { Text(text = if (loading) "Actualizando…" else "Actualizar") }
+                ) { Text(text = stringResource(if (loading) R.string.common_refreshing else R.string.common_refresh)) }
             }
         }
     }
@@ -203,32 +211,34 @@ fun MyPlan(viewModel: SubscriptionViewModel, context: Context, nav: NavHostContr
 @Composable
 private fun PlanContent(plan: StudentPlan) {
     val premium = plan.isPremium()
+    val texts = rememberTexts()
     StatusChip(
-        text = if (premium) "Plan Premium" else "Plan Free",
+        text = stringResource(if (premium) R.string.plan_chip_premium else R.string.plan_chip_free),
         color = if (premium) Success else SkillBlue,
         container = if (premium) SuccessContainer else SkillBlueContainer
     )
 
     val subscription = plan.subscription
     if (premium && subscription != null) {
-        val end = localDate(subscription.currentPeriodEnd)
+        val end = localDate(subscription.currentPeriodEnd, texts)
         Text(
-            text = if (subscription.isCancelled()) "Cancelada: mantienes Premium hasta el $end."
-            else "Se renueva el $end.",
+            text = stringResource(
+                if (subscription.isCancelled()) R.string.plan_cancelled_until else R.string.plan_renews_on, end
+            ),
             style = MaterialTheme.typography.bodyMedium,
             color = TextSecondary,
             modifier = Modifier.padding(top = 12.dp)
         )
         if (subscription.price != null) {
             Text(
-                text = "${subscription.price} ${subscription.currency ?: ""} por periodo (cobro simulado)",
+                text = stringResource(R.string.plan_price, subscription.price.toString(), subscription.currency ?: ""),
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary
             )
         }
     } else if (!premium) {
         Text(
-            text = "Con Premium tienes más rutas y escalamientos, y plazos de revisión más cortos.",
+            text = stringResource(R.string.plan_premium_pitch),
             style = MaterialTheme.typography.bodyMedium,
             color = TextSecondary,
             modifier = Modifier.padding(top = 12.dp)
@@ -237,13 +247,16 @@ private fun PlanContent(plan: StudentPlan) {
 
     Column(modifier = Modifier.padding(top = 24.dp)) {
         PlanQuotaCard(
-            label = "LÍMITES DE TU PLAN",
+            label = stringResource(R.string.plan_limits_label),
             title = null,
             items = listOf(
-                QuotaItem("Rutas activas a la vez", plan.limits.maxActiveRoutes.toString()),
-                QuotaItem("Rutas en total", plan.limits.totalRoutesLabel()),
-                QuotaItem("Escalamientos al mes", plan.limits.monthlyEscalations.toString()),
-                QuotaItem("Plazo de revisión", plan.limits.reviewDeadline?.label() ?: "—")
+                QuotaItem(stringResource(R.string.plan_active_at_once), plan.limits.maxActiveRoutes.toString()),
+                QuotaItem(stringResource(R.string.plan_total_paths), totalRoutesLabel(texts, plan.limits)),
+                QuotaItem(stringResource(R.string.plan_monthly_escalations), plan.limits.monthlyEscalations.toString()),
+                QuotaItem(
+                    stringResource(R.string.plan_review_deadline),
+                    plan.limits.reviewDeadline?.let { reviewDeadlineLabel(texts, it) } ?: "—"
+                )
             )
         )
     }

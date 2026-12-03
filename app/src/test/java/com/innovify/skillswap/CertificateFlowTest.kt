@@ -13,28 +13,46 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-// Certificate screen helpers (Spanish labels, checklist) and the flow icons they use.
+// Certificate screen helpers (labels in en-US and es-419, checklist) and the flow icons they use.
 class CertificateFlowTest {
+
+    private val en = ResourceTexts.english
+    private val es = ResourceTexts.spanish
 
     // ---------------------------------------------------------------- certificate labels
 
     @Test
     fun certificateStatusIsShownInSpanish() {
-        assertEquals("Pendiente", certificateStatusLabel("Pending"))
-        assertEquals("Sin verificar", certificateStatusLabel("Unverified"))
-        assertEquals("Sospechoso", certificateStatusLabel("Suspicious"))
-        assertEquals("Verificado", certificateStatusLabel("Verified"))
-        assertEquals("Rechazado", certificateStatusLabel("Rejected"))
-        assertEquals("—", certificateStatusLabel(null))
-        assertEquals("Otro", certificateStatusLabel("Otro"))
+        assertEquals("Pendiente", certificateStatusLabel(es, "Pending"))
+        assertEquals("Sin verificar", certificateStatusLabel(es, "Unverified"))
+        assertEquals("Sospechoso", certificateStatusLabel(es, "Suspicious"))
+        assertEquals("Verificado", certificateStatusLabel(es, "Verified"))
+        assertEquals("Rechazado", certificateStatusLabel(es, "Rejected"))
+        assertEquals("—", certificateStatusLabel(es, null))
+        assertEquals("Otro", certificateStatusLabel(es, "Otro"))
+    }
+
+    @Test
+    fun certificateStatusIsShownInEnglishByDefault() {
+        assertEquals("Pending", certificateStatusLabel(en, "Pending"))
+        assertEquals("Unverified", certificateStatusLabel(en, "Unverified"))
+        assertEquals("Verified", certificateStatusLabel(en, "Verified"))
+        assertEquals("Rejected", certificateStatusLabel(en, "Rejected"))
     }
 
     @Test
     fun riskLevelIsShownInSpanish() {
-        assertEquals("Riesgo bajo", riskLevelLabel("LowRisk"))
-        assertEquals("Requiere revisión", riskLevelLabel("Review"))
-        assertEquals("Riesgo alto", riskLevelLabel("HighRisk"))
-        assertEquals("—", riskLevelLabel(null))
+        assertEquals("Riesgo bajo", riskLevelLabel(es, "LowRisk"))
+        assertEquals("Requiere revisión", riskLevelLabel(es, "Review"))
+        assertEquals("Riesgo alto", riskLevelLabel(es, "HighRisk"))
+        assertEquals("—", riskLevelLabel(es, null))
+    }
+
+    @Test
+    fun riskLevelIsShownInEnglishByDefault() {
+        assertEquals("Low risk", riskLevelLabel(en, "LowRisk"))
+        assertEquals("Needs review", riskLevelLabel(en, "Review"))
+        assertEquals("High risk", riskLevelLabel(en, "HighRisk"))
     }
 
     private fun progress(

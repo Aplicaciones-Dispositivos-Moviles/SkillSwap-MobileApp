@@ -38,8 +38,6 @@ fun PlanSubscription.isCancelled(): Boolean = status == "Cancelled"
 
 fun PlanSubscription.canCancel(): Boolean = status == "Active"
 
-fun PlanLimits.totalRoutesLabel(): String = maxTotalRoutes?.toString() ?: "Sin límite"
-
 // US39 · ReviewDeadlinePolicyResource: el plazo que un Verificador senior definió por plan (Premium | Free).
 // definedBySenior = false mientras el plan conserva su plazo propio.
 data class ReviewDeadlinePolicy(
@@ -54,9 +52,4 @@ fun StudentPlan.withReviewDeadline(policies: List<ReviewDeadlinePolicy>?): Stude
     val policy = policies?.firstOrNull { it.plan == plan } ?: return this
     return copy(limits = limits.copy(reviewDeadline = ReviewDeadline(policy.amount, policy.unit)))
 }
-
-fun ReviewDeadline.label(): String = when (unit) {
-    "Hours" -> if (amount == 1) "1 hora" else "$amount horas"
-    "BusinessDays" -> if (amount == 1) "1 día hábil" else "$amount días hábiles"
-    else -> "$amount $unit"
-}
+// The labels of the limits shown to the Student are in subscription/presentation/PlanLabels.kt.

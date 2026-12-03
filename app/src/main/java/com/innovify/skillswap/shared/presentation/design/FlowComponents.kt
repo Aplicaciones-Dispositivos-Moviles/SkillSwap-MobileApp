@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -55,6 +56,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.innovify.skillswap.R
 import com.innovify.skillswap.shared.presentation.theme.Error
 import com.innovify.skillswap.shared.presentation.theme.NeutralBorder
 import com.innovify.skillswap.shared.presentation.theme.NeutralSurface
@@ -137,7 +139,7 @@ fun FlowTopBar(
         IconButton(onClick = onBack) {
             Icon(
                 imageVector = if (close) Icons.Filled.Close else Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = if (close) "Cerrar" else "Volver",
+                contentDescription = stringResource(if (close) R.string.common_close else R.string.common_back),
                 tint = TextPrimary
             )
         }
@@ -464,7 +466,7 @@ private fun StepMarker(status: StepStatus, inProgress: Boolean) {
                     .size(22.dp)
                     .background(Success, CircleShape)
             ) {
-                Icon(Icons.Filled.Check, contentDescription = "Hecho", tint = Color.White, modifier = Modifier.size(14.dp))
+                Icon(Icons.Filled.Check, contentDescription = stringResource(R.string.step_done), tint = Color.White, modifier = Modifier.size(14.dp))
             }
             StepStatus.Failed -> Box(
                 contentAlignment = Alignment.Center,
@@ -472,12 +474,12 @@ private fun StepMarker(status: StepStatus, inProgress: Boolean) {
                     .size(22.dp)
                     .background(Error, CircleShape)
             ) {
-                Icon(Icons.Filled.Close, contentDescription = "Con problemas", tint = Color.White, modifier = Modifier.size(14.dp))
+                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.step_failed), tint = Color.White, modifier = Modifier.size(14.dp))
             }
             StepStatus.Active -> if (inProgress) {
                 CircularProgressIndicator(color = SkillBlue, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
             } else {
-                Icon(FlowIcons.Sync, contentDescription = "En curso", tint = SkillBlue, modifier = Modifier.size(22.dp))
+                Icon(FlowIcons.Sync, contentDescription = stringResource(R.string.step_in_progress), tint = SkillBlue, modifier = Modifier.size(22.dp))
             }
             StepStatus.Pending -> Box(
                 Modifier

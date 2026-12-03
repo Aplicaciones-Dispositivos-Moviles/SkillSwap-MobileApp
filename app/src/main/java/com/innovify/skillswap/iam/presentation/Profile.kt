@@ -53,12 +53,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
+import com.innovify.skillswap.R
+import com.innovify.skillswap.reputation.presentation.transactionTitle
+import com.innovify.skillswap.reputation.presentation.transactionTypeLabel
+import com.innovify.skillswap.shared.presentation.components.rememberTexts
 import com.innovify.skillswap.credentialverification.application.CertificateViewModel
 import com.innovify.skillswap.credentialverification.domain.CertificateStage
 import com.innovify.skillswap.credentialverification.domain.stage
@@ -158,18 +163,18 @@ fun Profile(
     if (askPassword) {
         AlertDialog(
             onDismissRequest = { if (!checking) askPassword = false },
-            title = { Text(text = "Activar acceso biométrico") },
+            title = { Text(text = stringResource(R.string.biometric_enable_title)) },
             text = {
                 Column {
                     Text(
-                        text = "Escribe tu contraseña una vez. Se guarda cifrada en este teléfono y solo se abre con tu huella o rostro.",
+                        text = stringResource(R.string.profile_biometric_dialog_body),
                         style = MaterialTheme.typography.bodyMedium
                     )
                     OutlinedTextField(
                         value = password,
                         singleLine = true,
                         enabled = !checking,
-                        label = { Text("Contraseña") },
+                        label = { Text(stringResource(R.string.iam_password)) },
                         visualTransformation = PasswordVisualTransformation(),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -197,7 +202,9 @@ fun Profile(
                                         activity, viewModel.user?.username ?: "", password,
                                         onDone = {
                                             viewModel.biometricEnabled = true
-                                            Toast.makeText(context, "Acceso biométrico activado", Toast.LENGTH_SHORT).show()
+                                            Toast.makeText(
+                                                context, context.getString(R.string.profile_biometric_enabled), Toast.LENGTH_SHORT
+                                            ).show()
                                         },
                                         onError = { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
                                     )
@@ -206,10 +213,12 @@ fun Profile(
                             }
                         }
                     }
-                ) { Text(text = if (checking) "Verificando…" else "Continuar") }
+                ) { Text(text = stringResource(if (checking) R.string.profile_checking else R.string.common_continue)) }
             },
             dismissButton = {
-                TextButton(enabled = !checking, onClick = { askPassword = false }) { Text(text = "Cancelar") }
+                TextButton(enabled = !checking, onClick = { askPassword = false }) {
+                    Text(text = stringResource(R.string.common_cancel))
+                }
             }
         )
     }
@@ -217,15 +226,17 @@ fun Profile(
     if (confirmSignOut) {
         AlertDialog(
             onDismissRequest = { confirmSignOut = false },
-            title = { Text("¿Cerrar sesión?") },
-            text = { Text("Tu ruta guardada en el teléfono se conserva para cuando vuelvas a entrar.") },
+            title = { Text(stringResource(R.string.profile_sign_out_question)) },
+            text = { Text(stringResource(R.string.profile_sign_out_body)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmSignOut = false
                     viewModel.signOut(context)
-                }) { Text("Cerrar sesión", color = Error) }
+                }) { Text(stringResource(R.string.profile_sign_out), color = Error) }
             },
-            dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text("Cancelar") } }
+            dismissButton = {
+                TextButton(onClick = { confirmSignOut = false }) { Text(stringResource(R.string.common_cancel)) }
+            }
         )
     }
 
@@ -252,7 +263,8 @@ fun Profile(
         .distinctBy { it.skillTag }
         .map { it.skillName }
     val validatedCertificates = certificateViewModel.certificates.count { it.stage() == CertificateStage.Validated }
-    val plan = planSummary(subscriptionViewModel.plan)
+    val texts = rememberTexts()
+    val plan = planSummary(texts, subscriptionViewModel.plan)
 
     StudentTabScaffold(selected = StudentTab.Profile, nav = nav) { inner ->
         LazyColumn(
@@ -261,7 +273,7 @@ fun Profile(
         ) {
             item {
                 OfflineBanner(viewModel.connectivity, false)
-                ScreenTitle("Perfil")
+                ScreenTitle(stringResource(R.string.tab_profile))
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
                     InitialsAvatar(displayName, size = 72.dp)
                     Spacer(Modifier.width(16.dp))
@@ -274,8 +286,10 @@ fun Profile(
                         if (user?.isVerified == true) {
                             Spacer(Modifier.size(6.dp))
                             StatePill(
-                                if (user.email.endsWith(".edu.pe", ignoreCase = true)) "Correo .edu.pe verificado"
-                                else "Correo verificado",
+                                stringResource(
+                                    if (user.email.endsWith(".edu.pe", ignoreCase = true)) R.string.profile_email_edu_verified
+                                    else R.string.profile_email_verified
+                                ),
                                 Success, SuccessContainer, Icons.Filled.CheckCircle
                             )
                         }
@@ -287,13 +301,14 @@ fun Profile(
                 Spacer(Modifier.size(12.dp))
                 EvenRow {
                     StatTile(
-                        if (pathNodes.isEmpty()) "0" else "$completedNodes de ${pathNodes.size}",
-                        "Nodos aprobados",
+                        if (pathNodes.isEmpty()) "0"
+                        else stringResource(R.string.profile_nodes_count, completedNodes, pathNodes.size),
+                        stringResource(R.string.profile_stat_nodes),
                         Modifier.weight(1f)
                     )
                     StatTile(
                         if (certificatesLoaded) "$validatedCertificates" else "—",
-                        "Certificados validados",
+                        stringResource(R.string.profile_stat_certificates),
                         Modifier.weight(1f)
                     )
                     StatTile(
@@ -305,10 +320,10 @@ fun Profile(
             }
 
             item {
-                SectionHeader("Habilidades validadas")
+                SectionHeader(stringResource(R.string.profile_validated_skills))
                 if (validatedSkills.isEmpty()) {
                     Text(
-                        "Aún no validas habilidades. Completa un nodo de tu ruta para verla aquí.",
+                        stringResource(R.string.profile_no_validated_skills),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary
                     )
@@ -328,13 +343,17 @@ fun Profile(
                     modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
                 ) {
                     Text(
-                        "Tu descripción e intereses",
+                        stringResource(R.string.profile_about_title),
                         style = MaterialTheme.typography.titleMedium,
                         color = TextPrimary,
                         modifier = Modifier.weight(1f)
                     )
                     IconButton(onClick = { nav.navigate("Interests") }) {
-                        Icon(Icons.Filled.Edit, contentDescription = "Editar mis intereses", tint = SkillBlueDark)
+                        Icon(
+                            Icons.Filled.Edit,
+                            contentDescription = stringResource(R.string.profile_edit_interests),
+                            tint = SkillBlueDark
+                        )
                     }
                 }
                 val bio = profile?.bio?.ifBlank { null }
@@ -342,10 +361,10 @@ fun Profile(
                 Text(
                     when {
                         bio != null -> bio
-                        profile == null && !viewModel.connectivity.isOnline -> "Necesitas internet para ver tu descripción e intereses."
-                        profile == null -> "Cargando…"
-                        interests.isEmpty() -> "Cuéntanos qué quieres lograr y tus temas de interés para recomendarte mejores rutas."
-                        else -> "Aún no escribes una descripción."
+                        profile == null && !viewModel.connectivity.isOnline -> stringResource(R.string.profile_about_offline)
+                        profile == null -> stringResource(R.string.common_loading)
+                        interests.isEmpty() -> stringResource(R.string.profile_about_empty)
+                        else -> stringResource(R.string.profile_no_description)
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (bio != null) TextPrimary else TextSecondary
@@ -362,31 +381,34 @@ fun Profile(
             }
 
             item {
-                SectionHeader("Cuenta")
+                SectionHeader(stringResource(R.string.profile_account))
                 Card(
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = Color.White),
                     border = BorderStroke(1.dp, CardBorder),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    ListRow(Icons.Filled.Star, "Mi plan", subtitle = plan, onClick = { nav.navigate("MyPlan") })
+                    ListRow(Icons.Filled.Star, stringResource(R.string.profile_my_plan), subtitle = plan, onClick = { nav.navigate("MyPlan") })
                     HorizontalDivider(color = CardBorder, modifier = Modifier.padding(start = 56.dp))
-                    ListRow(Icons.Filled.Favorite, "Mis intereses", onClick = { nav.navigate("Interests") })
+                    ListRow(Icons.Filled.Favorite, stringResource(R.string.profile_my_interests), onClick = { nav.navigate("Interests") })
                     HorizontalDivider(color = CardBorder, modifier = Modifier.padding(start = 56.dp))
-                    ListRow(Icons.AutoMirrored.Filled.List, "Mis rutas", onClick = { nav.navigate("MyPaths") })
+                    ListRow(Icons.AutoMirrored.Filled.List, stringResource(R.string.profile_my_paths), onClick = { nav.navigate("MyPaths") })
                     HorizontalDivider(color = CardBorder, modifier = Modifier.padding(start = 56.dp))
                     ListRow(
                         Icons.Filled.AccountBox,
-                        "Billetera de SkillCredits",
-                        subtitle = walletViewModel.wallet?.let { "Saldo: ${it.balance} SkillCredits" } ?: "Saldo y movimientos",
+                        stringResource(R.string.wallet_title),
+                        subtitle = walletViewModel.wallet?.let { stringResource(R.string.wallet_balance_summary, it.balance) }
+                            ?: stringResource(R.string.wallet_balance_and_movements),
                         onClick = { showWallet = true }
                     )
                     HorizontalDivider(color = CardBorder, modifier = Modifier.padding(start = 56.dp))
                     ListRow(
                         Icons.Filled.Lock,
-                        "Entrar con huella o rostro",
-                        subtitle = if (biometricAvailable) "Inicia sesión sin escribir tu contraseña"
-                        else "Tu dispositivo no tiene huella ni rostro configurados",
+                        stringResource(R.string.login_biometric),
+                        subtitle = stringResource(
+                            if (biometricAvailable) R.string.profile_biometric_subtitle
+                            else R.string.profile_biometric_unavailable
+                        ),
                         trailing = {
                             Switch(
                                 checked = viewModel.biometricEnabled,
@@ -395,10 +417,12 @@ fun Profile(
                                     if (!wantsOn) {
                                         BiometricVault.disable(context)
                                         viewModel.biometricEnabled = false
-                                        Toast.makeText(context, "Acceso biométrico desactivado", Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(
+                                            context, context.getString(R.string.profile_biometric_disabled), Toast.LENGTH_SHORT
+                                        ).show()
                                     } else if (!biometricAvailable) {
                                         Toast.makeText(
-                                            context, "El acceso biométrico no está disponible en este dispositivo", Toast.LENGTH_LONG
+                                            context, context.getString(R.string.profile_biometric_not_available), Toast.LENGTH_LONG
                                         ).show()
                                     } else {
                                         password = ""
@@ -411,7 +435,7 @@ fun Profile(
                     HorizontalDivider(color = CardBorder, modifier = Modifier.padding(start = 56.dp))
                     ListRow(
                         Icons.AutoMirrored.Filled.ExitToApp,
-                        "Cerrar sesión",
+                        stringResource(R.string.profile_sign_out),
                         tint = Error,
                         onClick = { confirmSignOut = true },
                         trailing = {}
@@ -461,12 +485,12 @@ private fun WalletSheet(
 ) {
     LazyColumn(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
         item {
-            Text("Billetera de SkillCredits", style = MaterialTheme.typography.titleLarge, color = TextPrimary)
+            Text(stringResource(R.string.wallet_title), style = MaterialTheme.typography.titleLarge, color = TextPrimary)
         }
         when {
             loading -> item {
                 Text(
-                    "Cargando…",
+                    stringResource(R.string.common_loading),
                     style = MaterialTheme.typography.bodyLarge,
                     color = TextSecondary,
                     modifier = Modifier.padding(vertical = 24.dp)
@@ -475,7 +499,7 @@ private fun WalletSheet(
 
             error != null || balance == null -> item {
                 Text(
-                    error ?: "No se pudo cargar tu billetera",
+                    error ?: stringResource(R.string.wallet_error_load),
                     style = MaterialTheme.typography.bodyMedium,
                     color = Error,
                     modifier = Modifier.padding(top = 16.dp)
@@ -484,7 +508,7 @@ private fun WalletSheet(
                     enabled = online,
                     onClick = onRetry,
                     modifier = Modifier.fillMaxWidth().padding(top = 16.dp).heightIn(min = 52.dp)
-                ) { Text(if (online) "Reintentar" else "Necesitas internet") }
+                ) { Text(stringResource(if (online) R.string.common_retry else R.string.common_needs_internet)) }
             }
 
             else -> {
@@ -496,7 +520,7 @@ private fun WalletSheet(
                             .background(WarningContainer, RoundedCornerShape(12.dp))
                             .padding(16.dp)
                     ) {
-                        Text("Tu saldo", style = MaterialTheme.typography.labelLarge, color = Warning)
+                        Text(stringResource(R.string.wallet_your_balance), style = MaterialTheme.typography.labelLarge, color = Warning)
                         Text(
                             balance.toString(),
                             style = MaterialTheme.typography.displaySmall,
@@ -506,7 +530,7 @@ private fun WalletSheet(
                         Text("SkillCredits", style = MaterialTheme.typography.bodyMedium, color = Warning)
                     }
                     Text(
-                        "Movimientos",
+                        stringResource(R.string.wallet_movements),
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.padding(top = 24.dp, bottom = 8.dp)
                     )
@@ -514,7 +538,7 @@ private fun WalletSheet(
                 if (transactions.isEmpty()) {
                     item {
                         Text(
-                            "Todavía no tienes movimientos. Ganas SkillCredits al resolver casos como Verificador.",
+                            stringResource(R.string.wallet_no_movements),
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextSecondary
                         )
@@ -530,6 +554,7 @@ private fun WalletSheet(
 // Un movimiento: descripción, tipo y fecha a la izquierda; monto con signo a la derecha
 @Composable
 private fun TransactionRow(transaction: CreditTransaction) {
+    val texts = rememberTexts()
     Column {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -540,11 +565,11 @@ private fun TransactionRow(transaction: CreditTransaction) {
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = transaction.title(),
+                    text = transactionTitle(texts, transaction),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Text(
-                    text = transaction.typeLabel() + " · " + localDate(transaction.createdAt),
+                    text = transactionTypeLabel(texts, transaction) + " · " + localDate(transaction.createdAt, texts),
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary
                 )

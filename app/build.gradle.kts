@@ -35,6 +35,11 @@ android {
     buildFeatures {
         compose = true
     }
+    // en-US (res/values, default) and es-419 (res/values-b+es+419). The generated locale config lets the
+    // Student pick the app language in the Android 13+ settings.
+    androidResources {
+        generateLocaleConfig = true
+    }
 }
 
 dependencies {

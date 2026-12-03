@@ -10,6 +10,7 @@ data class Wallet(
 // CreditTransactionResource: un movimiento de GET api/v1/wallets/{userId}/transactions.
 // type: "Earned" (ganó créditos al resolver un caso) o "Redeemed" (canjeó un beneficio).
 // amount siempre llega positivo; el signo lo da el tipo. createdAt viene en UTC.
+// The title and the type label shown to the Student are built in reputation/presentation/WalletLabels.kt.
 data class CreditTransaction(
     var id: Int,
     var walletId: Int,
@@ -23,24 +24,6 @@ data class CreditTransaction(
 ) {
     fun isEarned(): Boolean = type == "Earned"
 
-    // Spanish title built from the movement data: the backend description is English and not shown.
-    fun title(): String = when {
-        isEarned() && relatedCaseId != null -> "Caso #$relatedCaseId resuelto"
-        isEarned() && relatedDemonstrationId != null -> "Demostración final revisada"
-        isEarned() -> "SkillCredits ganados"
-        else -> REDEMPTION_LABELS[redemptionItem]?.let { "Canje: $it" } ?: "Canje de SkillCredits"
-    }
-
     // "+40" si ganó, "−40" si canjeó
-    fun signedAmount(): String = (if (isEarned()) "+" else "\u2212") + amount
-
-    fun typeLabel(): String = if (isEarned()) "Ganado" else "Canjeado"
+    fun signedAmount(): String = (if (isEarned()) "+" else "−") + amount
 }
-
-// Names of the redeemable benefits (values of "redemptionItem" in the backend).
-private val REDEMPTION_LABELS = mapOf(
-    "Badge" to "Insignia",
-    "ContributionCertificate" to "Certificado de contribución",
-    "AdvancedPathUnlock" to "Ruta avanzada",
-    "SponsoredCertification" to "Certificación patrocinada"
-)

@@ -34,11 +34,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
+import com.innovify.skillswap.R
+import com.innovify.skillswap.shared.application.Texts
+import com.innovify.skillswap.shared.presentation.components.rememberTexts
 import com.innovify.skillswap.assessment.application.MiniProjectViewModel
 import com.innovify.skillswap.assessment.application.VerificationCaseViewModel
 import com.innovify.skillswap.assessment.domain.MiniProjectSubmission
@@ -73,15 +77,15 @@ import java.time.Duration
 import java.time.Instant
 
 // Tiempo que falta para el plazo, o null si ya venció o no se pudo leer.
-private fun remaining(dueIso: String?): String? {
+private fun remaining(texts: Texts, dueIso: String?): String? {
     if (dueIso == null) return null
     return try {
         val left = Duration.between(Instant.now(), Instant.parse(dueIso))
         when {
             left.isNegative || left.isZero -> null
-            left.toDays() >= 1 -> "faltan ${left.toDays()} días"
-            left.toHours() >= 1 -> "faltan ${left.toHours()} horas"
-            else -> "faltan ${left.toMinutes()} minutos"
+            left.toDays() >= 1 -> texts.plural(R.plurals.project_days_left, left.toDays().toInt(), left.toDays().toInt())
+            left.toHours() >= 1 -> texts.plural(R.plurals.project_hours_left, left.toHours().toInt(), left.toHours().toInt())
+            else -> texts.plural(R.plurals.project_minutes_left, left.toMinutes().toInt(), left.toMinutes().toInt())
         }
     } catch (e: Exception) {
         null
@@ -163,16 +167,17 @@ fun ProjectDelivery(
     val online = viewModel.connectivity.isOnline
     val project = viewModel.project?.takeIf { !loading && it.pathNodeId == node?.id }
     val submission = viewModel.projectSubmission
-    val timeLeft = remaining(project?.dueAt)
+    val texts = rememberTexts()
+    val timeLeft = remaining(texts, project?.dueAt)
     val expired = project != null && timeLeft == null && project.dueAt != null
 
     // Envía el enlace del repositorio (WF-07 #05: sin enlace válido no se envía y el error se muestra en el campo)
     fun send(projectIdToClear: Int) {
         val url = repositoryUrl.trim()
         urlError = when {
-            url.isEmpty() -> "Agrega el enlace a tu repositorio para enviar la entrega"
+            url.isEmpty() -> context.getString(R.string.project_error_url_missing)
             !Regex("^https?://\\S+$").matches(url) || url.length > 500 ->
-                "Escribe un enlace http o https válido (máx. 500 caracteres)"
+                context.getString(R.string.project_error_url_invalid)
             else -> null
         }
         if (urlError != null) return
@@ -195,13 +200,15 @@ fun ProjectDelivery(
     FlowScaffold(
         topBar = {
             FlowTopBar(
-                title = if (node != null) "Miniproyecto · Nodo ${node.order}" else "Miniproyecto",
+                title = if (node != null) stringResource(R.string.project_title_node, node.order)
+                else stringResource(R.string.case_type_project),
                 onBack = { nav.popBackStack() }
             )
         },
         bottomBar = when {
             project == null -> null
             submission != null -> submissionActions(
+                texts = texts,
                 submission = submission,
                 timedOut = evalTimedOut,
                 online = online,
@@ -218,8 +225,7 @@ fun ProjectDelivery(
             expired -> {
                 {
                     PrimaryActionButton(
-                        text = if (online) "Generar un miniproyecto nuevo"
-                        else "Necesitas internet para generar uno nuevo",
+                        text = stringResource(if (online) R.string.project_generate_new else R.string.project_generate_offline),
                         enabled = online,
                         icon = FlowIcons.Sparkle,
                         onClick = { open(true) }
@@ -229,11 +235,13 @@ fun ProjectDelivery(
             else -> {
                 {
                     PrimaryActionButton(
-                        text = when {
-                            sending -> "Enviando…"
-                            !online -> "Necesitas internet para enviar"
-                            else -> "Enviar entrega"
-                        },
+                        text = stringResource(
+                            when {
+                                sending -> R.string.common_sending
+                                !online -> R.string.quiz_send_offline
+                                else -> R.string.project_send
+                            }
+                        ),
                         enabled = !sending && online,
                         loading = sending,
                         onClick = { send(project.id) }
@@ -245,16 +253,16 @@ fun ProjectDelivery(
         OfflineBanner(viewModel.connectivity, viewModel.showingCache)
 
         if (loading) {
-            FlowLoading("Preparando el miniproyecto… (la IA puede tardar unos segundos)")
+            FlowLoading(stringResource(R.string.project_preparing))
             return@FlowScaffold
         }
         if (project == null) {
-            Text(text = "No se pudo abrir el miniproyecto de este nodo.", style = MaterialTheme.typography.bodyLarge)
+            Text(text = stringResource(R.string.project_unavailable), style = MaterialTheme.typography.bodyLarge)
             return@FlowScaffold
         }
 
         // Todo lo generado por IA va en violeta
-        FlowChip(text = "Enunciado generado por IA", color = AiViolet, container = AiContainer, icon = FlowIcons.Sparkle)
+        FlowChip(text = stringResource(R.string.project_ai_statement), color = AiViolet, container = AiContainer, icon = FlowIcons.Sparkle)
         Text(
             text = project.title,
             style = MaterialTheme.typography.headlineSmall,
@@ -269,8 +277,8 @@ fun ProjectDelivery(
                 modifier = Modifier.size(16.dp)
             )
             Text(
-                text = if (expired) "El plazo venció el ${localDate(project.dueAt)}"
-                else "Entrega hasta el ${localDate(project.dueAt)}" + (timeLeft?.let { " · $it" } ?: ""),
+                text = if (expired) stringResource(R.string.project_expired_on, localDate(project.dueAt, texts))
+                else stringResource(R.string.project_due_on, localDate(project.dueAt, texts)) + (timeLeft?.let { " · $it" } ?: ""),
                 style = MaterialTheme.typography.labelLarge,
                 color = if (expired) Error else Warning,
                 modifier = Modifier.padding(start = 6.dp)
@@ -290,9 +298,9 @@ fun ProjectDelivery(
         )
 
         // Rúbrica
-        SectionHeader(title = "Criterios de evaluación", modifier = Modifier.padding(top = 8.dp))
+        SectionHeader(title = stringResource(R.string.project_rubric), modifier = Modifier.padding(top = 8.dp))
         Text(
-            text = "Nota mínima para aprobar: ${project.passingScore} / 100",
+            text = stringResource(R.string.project_passing_score, project.passingScore),
             style = MaterialTheme.typography.bodySmall,
             color = TextSecondary,
             modifier = Modifier.padding(bottom = 8.dp)
@@ -307,7 +315,7 @@ fun ProjectDelivery(
                 )
                 Column(modifier = Modifier.padding(start = 12.dp)) {
                     Text(
-                        text = "${criterion.name} · peso ${criterion.weight}",
+                        text = stringResource(R.string.project_criterion, criterion.name, criterion.weight.toString()),
                         style = MaterialTheme.typography.bodyLarge,
                         color = TextPrimary
                     )
@@ -324,10 +332,10 @@ fun ProjectDelivery(
             // La entrega es única: se muestra lo entregado y el resultado de la evaluación con IA (T56)
             SubmissionResult(submission = submission, timedOut = evalTimedOut, online = online)
         } else if (!expired) {
-            SectionHeader(title = "Enlace a tu repositorio", modifier = Modifier.padding(top = 8.dp))
+            SectionHeader(title = stringResource(R.string.project_repo_link), modifier = Modifier.padding(top = 8.dp))
             OutlinedTextField(
                 value = repositoryUrl,
-                placeholder = { Text(text = "https://github.com/usuario/proyecto") },
+                placeholder = { Text(text = stringResource(R.string.project_repo_placeholder)) },
                 leadingIcon = { Icon(FlowIcons.Link, contentDescription = null, tint = TextSecondary) },
                 singleLine = true,
                 enabled = !sending,
@@ -349,7 +357,7 @@ fun ProjectDelivery(
                     saveDraft(context, project.id, repositoryUrl.trim())
                     Toast.makeText(
                         context,
-                        "Guardamos tu borrador. Puedes retomarlo hasta el ${localDate(project.dueAt)}",
+                        context.getString(R.string.project_draft_saved, localDate(project.dueAt, texts)),
                         Toast.LENGTH_LONG
                     ).show()
                 },
@@ -357,7 +365,7 @@ fun ProjectDelivery(
                     .align(Alignment.CenterHorizontally)
                     .heightIn(min = 48.dp)
             ) {
-                Text(text = "Guardar borrador", color = SkillBlueDark)
+                Text(text = stringResource(R.string.project_save_draft), color = SkillBlueDark)
             }
         }
     }
@@ -367,15 +375,11 @@ fun ProjectDelivery(
         AlertDialog(
             onDismissRequest = { showSent = false },
             icon = { Icon(imageVector = Icons.Filled.CheckCircle, contentDescription = null, tint = Success) },
-            title = { Text(text = "Entrega enviada") },
-            text = {
-                Text(
-                    text = "La IA hará una evaluación preliminar. Si hace falta, un Verificador la revisará con la rúbrica."
-                )
-            },
+            title = { Text(text = stringResource(R.string.project_sent_title)) },
+            text = { Text(text = stringResource(R.string.project_sent_body)) },
             confirmButton = {
                 TextButton(onClick = { showSent = false }) {
-                    Text(text = "Entendido")
+                    Text(text = stringResource(R.string.common_got_it))
                 }
             }
         )
@@ -386,12 +390,14 @@ fun ProjectDelivery(
 // T56 · Resultado de la entrega: Pending (la IA evalúa), Approved, Escalated o EscalationLimitReached.
 @Composable
 private fun SubmissionResult(submission: MiniProjectSubmission, timedOut: Boolean, online: Boolean) {
+    val texts = rememberTexts()
     val look = when (submission.evaluationStatus) {
-        "Approved" -> Triple("Proyecto aprobado", Success, SuccessContainer)
-        "Escalated" -> Triple("Un Verificador revisará tu entrega", SkillBlueDark, SkillBlueContainer)
-        "EscalationLimitReached" -> Triple("Entrega recibida, sin revisión de un Verificador", Warning, WarningContainer)
-        else -> Triple("Entregado, en evaluación", AiViolet, AiContainer)
+        "Approved" -> Triple(stringResource(R.string.project_status_approved), Success, SuccessContainer)
+        "Escalated" -> Triple(stringResource(R.string.project_status_escalated), SkillBlueDark, SkillBlueContainer)
+        "EscalationLimitReached" -> Triple(stringResource(R.string.project_status_limit), Warning, WarningContainer)
+        else -> Triple(stringResource(R.string.project_status_evaluating), AiViolet, AiContainer)
     }
+    val score = submission.preliminaryScore?.toString() ?: "—"
     val color = look.second
 
     Row(
@@ -413,7 +419,7 @@ private fun SubmissionResult(submission: MiniProjectSubmission, timedOut: Boolea
             Text(text = look.first, style = MaterialTheme.typography.titleMedium, color = color)
             Text(text = submission.repositoryUrl, style = MaterialTheme.typography.bodyMedium, color = TextPrimary)
             Text(
-                text = "Entregado el ${localDate(submission.submittedAt)}",
+                text = stringResource(R.string.project_submitted_on, localDate(submission.submittedAt, texts)),
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary
             )
@@ -421,31 +427,29 @@ private fun SubmissionResult(submission: MiniProjectSubmission, timedOut: Boolea
             val body = Modifier.padding(top = 10.dp)
             when (submission.evaluationStatus) {
                 "Approved" -> Text(
-                    text = "La IA calificó tu entrega con ${submission.preliminaryScore ?: "—"} / 100 y el nodo quedó completado.",
+                    text = stringResource(R.string.project_result_approved, score),
                     color = TextPrimary,
                     modifier = body
                 )
                 "Escalated" -> Text(
-                    text = "La IA calificó tu entrega con ${submission.preliminaryScore ?: "—"} / 100, " +
-                        "pero no pudo aprobarla por sí sola: un Verificador la revisa con la rúbrica.",
+                    text = stringResource(R.string.project_result_escalated, score),
                     color = TextPrimary,
                     modifier = body
                 )
                 "EscalationLimitReached" -> Text(
-                    text = "Usaste todas las escalaciones de tu plan este mes, por eso no se abrió un caso de " +
-                        "verificación. Mejora tu plan para que un Verificador la revise.",
+                    text = stringResource(R.string.project_result_limit),
                     color = TextPrimary,
                     modifier = body
                 )
                 else -> if (!online) {
-                    Text(text = "Sin conexión: el resultado se mostrará cuando vuelva internet.", color = TextPrimary, modifier = body)
+                    Text(text = stringResource(R.string.project_result_offline), color = TextPrimary, modifier = body)
                 } else if (timedOut) {
-                    Text(text = "La evaluación está tardando más de lo normal.", color = TextPrimary, modifier = body)
+                    Text(text = stringResource(R.string.project_result_slow), color = TextPrimary, modifier = body)
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = body) {
                         CircularProgressIndicator(color = AiViolet, modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                         Text(
-                            text = "La IA está evaluando tu entrega…",
+                            text = stringResource(R.string.assessments_project_evaluating) + "…",
                             color = TextPrimary,
                             modifier = Modifier.padding(start = 12.dp)
                         )
@@ -456,7 +460,7 @@ private fun SubmissionResult(submission: MiniProjectSubmission, timedOut: Boolea
             // Lo que la IA sugiere mejorar (todo lo generado por IA va en violeta)
             if (!submission.preliminaryFeedback.isNullOrBlank()) {
                 Text(
-                    text = "Sugerencias de la IA",
+                    text = stringResource(R.string.project_ai_suggestions),
                     style = MaterialTheme.typography.labelLarge,
                     color = AiViolet,
                     modifier = Modifier.padding(top = 10.dp)
@@ -469,6 +473,7 @@ private fun SubmissionResult(submission: MiniProjectSubmission, timedOut: Boolea
 
 // Acciones fijas abajo según el resultado de la entrega (null si no hay ninguna)
 private fun submissionActions(
+    texts: Texts,
     submission: MiniProjectSubmission,
     timedOut: Boolean,
     online: Boolean,
@@ -479,13 +484,13 @@ private fun submissionActions(
     val caseId = submission.verificationCaseId
     return when {
         submission.evaluationStatus == "Approved" -> {
-            { PrimaryActionButton(text = "Continuar con mi ruta", onClick = onContinue) }
+            { PrimaryActionButton(text = texts.get(R.string.result_continue), onClick = onContinue) }
         }
         submission.evaluationStatus == "Escalated" && caseId != null -> {
-            { PrimaryActionButton(text = "Ver estado del caso", onClick = { onViewCase(caseId) }) }
+            { PrimaryActionButton(text = texts.get(R.string.result_see_case), onClick = { onViewCase(caseId) }) }
         }
         submission.isEvaluating() && online && timedOut -> {
-            { SecondaryActionButton(text = "Actualizar", onClick = onRefresh) }
+            { SecondaryActionButton(text = texts.get(R.string.common_refresh), onClick = onRefresh) }
         }
         else -> null
     }

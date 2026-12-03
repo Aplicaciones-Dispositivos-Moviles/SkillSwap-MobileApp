@@ -64,14 +64,20 @@ class ReevaluationNoticeTest {
     fun footer_shows_the_local_order_date_and_what_to_do() {
         val lima = ZoneId.of("America/Lima")
 
+        val es = ResourceTexts.spanish
+
         assertEquals(
             "Ordenada el 13 nov 2026. Vuelve a rendir el quiz o entrega el proyecto para completarlo.",
-            reevaluationFooter("2026-11-13T19:35:51.050840Z", lima)
+            reevaluationFooter(es, "2026-11-13T19:35:51.050840Z", lima)
         )
         // 03:00 UTC on the 14th is still the 13th in Lima
         assertEquals(
             "Ordenada el 13 nov 2026. Vuelve a rendir el quiz o entrega el proyecto para completarlo.",
-            reevaluationFooter("2026-11-14T03:00:00Z", lima)
+            reevaluationFooter(es, "2026-11-14T03:00:00Z", lima)
+        )
+        assertEquals(
+            "Ordered on Nov 13, 2026. Take the quiz again or submit the project to complete it.",
+            reevaluationFooter(ResourceTexts.english, "2026-11-13T19:35:51.050840Z", lima)
         )
     }
 }

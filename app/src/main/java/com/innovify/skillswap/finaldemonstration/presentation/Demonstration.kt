@@ -38,14 +38,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
+import com.innovify.skillswap.R
 import com.innovify.skillswap.finaldemonstration.domain.FinalDemonstration
-import com.innovify.skillswap.finaldemonstration.domain.demonstrationStatusLabel
 import com.innovify.skillswap.finaldemonstration.domain.isFarEnoughAhead
-import com.innovify.skillswap.finaldemonstration.domain.modalityLabel
-import com.innovify.skillswap.finaldemonstration.domain.verifierLabel
+import com.innovify.skillswap.shared.application.Texts
+import com.innovify.skillswap.shared.presentation.components.rememberTexts
+import java.util.Locale
 import com.innovify.skillswap.shared.presentation.theme.Error
 import com.innovify.skillswap.shared.presentation.theme.ErrorContainer
 import com.innovify.skillswap.shared.presentation.theme.NeutralBorder
@@ -73,8 +75,6 @@ import com.innovify.skillswap.shared.presentation.components.StatusChip
 import com.innovify.skillswap.shared.presentation.components.localDate
 import com.innovify.skillswap.shared.presentation.components.OfflineBanner
 import com.innovify.skillswap.finaldemonstration.presentation.DemonstrationVideo
-
-private const val TOO_SOON = "Elige un horario con al menos 24 horas de anticipación"
 
 // US28 · Programación de la demostración final: modalidad, fecha y hora; luego muestra su estado y el resultado.
 @OptIn(ExperimentalMaterial3Api::class)
@@ -143,9 +143,9 @@ fun Demonstration(viewModel: FinalDemonstrationViewModel, context: Context, nav:
                 if (target == "reschedule") {
                     val instant = moment.atZone(ZoneId.systemDefault()).toInstant()
                     if (!isFarEnoughAhead(instant)) {
-                        Toast.makeText(context, TOO_SOON, Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, context.getString(R.string.demo_too_soon), Toast.LENGTH_LONG).show()
                     } else {
-                        act("Demostración reprogramada") { viewModel.rescheduleDemonstration(instant) }
+                        act(context.getString(R.string.demo_rescheduled)) { viewModel.rescheduleDemonstration(instant) }
                     }
                 } else {
                     chosen = moment
@@ -158,19 +158,21 @@ fun Demonstration(viewModel: FinalDemonstrationViewModel, context: Context, nav:
     if (confirmCancel) {
         AlertDialog(
             onDismissRequest = { confirmCancel = false },
-            title = { Text(text = "Cancelar la demostración") },
-            text = { Text(text = "Podrás programar otra después. ¿Cancelar esta demostración?") },
+            title = { Text(text = stringResource(R.string.demo_cancel_title)) },
+            text = { Text(text = stringResource(R.string.demo_cancel_body)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmCancel = false
-                    act("Demostración cancelada") { viewModel.cancelDemonstration() }
-                }) { Text(text = "Sí, cancelar") }
+                    act(context.getString(R.string.demo_cancelled)) { viewModel.cancelDemonstration() }
+                }) { Text(text = stringResource(R.string.plan_cancel_confirm)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmCancel = false }) { Text(text = "Volver") }
+                TextButton(onClick = { confirmCancel = false }) { Text(text = stringResource(R.string.common_back)) }
             }
         )
     }
+
+    val texts = rememberTexts()
 
     Column(
         modifier = Modifier
@@ -178,12 +180,12 @@ fun Demonstration(viewModel: FinalDemonstrationViewModel, context: Context, nav:
             .verticalScroll(rememberScrollState())
             .padding(top = 40.dp, bottom = 32.dp, start = 16.dp, end = 24.dp)
     ) {
-        ScreenTopBar(title = "Demostración final", onBack = { nav.popBackStack() })
+        ScreenTopBar(title = stringResource(R.string.demo_title), onBack = { nav.popBackStack() })
         OfflineBanner(viewModel.connectivity, viewModel.showingCache)
 
         Column(modifier = Modifier.padding(start = 8.dp)) {
             if (loading) {
-                Text(text = "Cargando…", style = MaterialTheme.typography.bodyLarge)
+                Text(text = stringResource(R.string.common_loading), style = MaterialTheme.typography.bodyLarge)
             } else if (error != null) {
                 Text(text = error ?: "", style = MaterialTheme.typography.bodyMedium, color = Error)
                 Button(
@@ -193,39 +195,45 @@ fun Demonstration(viewModel: FinalDemonstrationViewModel, context: Context, nav:
                         .fillMaxWidth()
                         .padding(top = 16.dp)
                         .height(52.dp)
-                ) { Text(text = if (viewModel.connectivity.isOnline) "Reintentar" else "Necesitas internet") }
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (viewModel.connectivity.isOnline) R.string.common_retry else R.string.common_needs_internet
+                        )
+                    )
+                }
             } else if (showForm) {
                 // ---------------------------------------------------- PROGRAMAR
-                Text(text = "Programa tu demostración", style = MaterialTheme.typography.headlineSmall)
+                Text(text = stringResource(R.string.demo_schedule_title), style = MaterialTheme.typography.headlineSmall)
                 Text(
-                    text = "Demuestra el dominio de tu ruta completa. Un Verificador habilitado en tu habilidad te evaluará.",
+                    text = stringResource(R.string.demo_schedule_body),
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary,
                     modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)
                 )
 
                 Text(
-                    text = "Modalidad",
+                    text = stringResource(R.string.demo_modality),
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
                 ModalityCard(
                     selected = modality == "AdvancedProject",
                     enabled = !working,
-                    title = modalityLabel("AdvancedProject"),
-                    description = "Muestras un proyecto avanzado que integra las habilidades de tu ruta.",
+                    title = modalityLabel(texts, "AdvancedProject"),
+                    description = stringResource(R.string.demo_modality_project_body),
                     onSelect = { modality = "AdvancedProject" }
                 )
                 ModalityCard(
                     selected = modality == "SupervisedExam",
                     enabled = !working,
-                    title = modalityLabel("SupervisedExam"),
-                    description = "Resuelves un examen supervisado por el Verificador.",
+                    title = modalityLabel(texts, "SupervisedExam"),
+                    description = stringResource(R.string.demo_modality_exam_body),
                     onSelect = { modality = "SupervisedExam" }
                 )
 
                 Text(
-                    text = "Fecha y hora",
+                    text = stringResource(R.string.demo_date_time),
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)
                 )
@@ -237,12 +245,12 @@ fun Demonstration(viewModel: FinalDemonstrationViewModel, context: Context, nav:
                         .height(52.dp)
                 ) {
                     Text(
-                        text = chosen?.format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
-                            ?: "Elegir fecha y hora"
+                        text = chosen?.format(DateTimeFormatter.ofPattern(stringResource(R.string.format_date_time), Locale.US))
+                            ?: stringResource(R.string.demo_pick_date_time)
                     )
                 }
                 Text(
-                    text = formError ?: "Con al menos 24 horas de anticipación.",
+                    text = formError ?: stringResource(R.string.demo_ahead_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (formError != null) Error else TextSecondary,
                     modifier = Modifier.padding(top = 4.dp)
@@ -253,13 +261,13 @@ fun Demonstration(viewModel: FinalDemonstrationViewModel, context: Context, nav:
                     onClick = {
                         val moment = chosen
                         if (moment == null) {
-                            formError = "Elige la fecha y la hora de tu demostración"
+                            formError = context.getString(R.string.demo_error_pick_moment)
                         } else {
                             val instant = moment.atZone(ZoneId.systemDefault()).toInstant()
                             if (!isFarEnoughAhead(instant)) {
-                                formError = TOO_SOON
+                                formError = context.getString(R.string.demo_too_soon)
                             } else {
-                                act("Demostración programada") { viewModel.scheduleDemonstration(modality, instant) }
+                                act(context.getString(R.string.demo_scheduled)) { viewModel.scheduleDemonstration(modality, instant) }
                             }
                         }
                     },
@@ -269,24 +277,26 @@ fun Demonstration(viewModel: FinalDemonstrationViewModel, context: Context, nav:
                         .height(52.dp)
                 ) {
                     Text(
-                        text = when {
-                            working -> "Programando…"
-                            !viewModel.connectivity.isOnline -> "Necesitas internet para programar"
-                            else -> "Programar demostración"
-                        }
+                        text = stringResource(
+                            when {
+                                working -> R.string.demo_scheduling
+                                !viewModel.connectivity.isOnline -> R.string.demo_schedule_offline
+                                else -> R.string.demo_schedule
+                            }
+                        )
                     )
                 }
                 if (demo != null) {
                     TextButton(onClick = { scheduleAnother = false }, modifier = Modifier.padding(top = 8.dp)) {
-                        Text(text = "Volver al resultado")
+                        Text(text = stringResource(R.string.demo_back_to_result))
                     }
                 }
             } else if (demo != null) {
                 // ---------------------------------------------------- ESTADO
-                val look = lookOf(demo)
+                val look = lookOf(texts, demo)
                 StatusChip(text = look.label, color = look.color, container = look.container)
                 Text(
-                    text = modalityLabel(demo.modality),
+                    text = modalityLabel(texts, demo.modality),
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.padding(top = 12.dp)
                 )
@@ -302,13 +312,18 @@ fun Demonstration(viewModel: FinalDemonstrationViewModel, context: Context, nav:
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        DetailRow("Fecha y hora", localDate(demo.scheduledAt))
-                        DetailRow("Habilidad", demo.skillTag.replace('-', ' '))
-                        DetailRow("Verificador", verifierLabel(viewModel.verifierUsername))
-                        if (demo.hasVideo) DetailRow("Video enviado", localDate(demo.videoSubmittedAt))
+                        DetailRow(stringResource(R.string.demo_date_time), localDate(demo.scheduledAt, texts))
+                        DetailRow(stringResource(R.string.demo_skill), demo.skillTag.replace('-', ' '))
+                        DetailRow(stringResource(R.string.demo_verifier), verifierLabel(texts, viewModel.verifierUsername))
+                        if (demo.hasVideo) {
+                            DetailRow(stringResource(R.string.demo_video_sent), localDate(demo.videoSubmittedAt, texts))
+                        }
                         if (demo.isReviewed()) {
-                            DetailRow("Puntaje", "${demo.score ?: "—"} / 100")
-                            DetailRow("Comentarios", demo.feedback?.ifBlank { null } ?: "Sin comentarios")
+                            DetailRow(stringResource(R.string.demo_score), "${demo.score ?: "—"} / 100")
+                            DetailRow(
+                                stringResource(R.string.demo_feedback),
+                                demo.feedback?.ifBlank { null } ?: stringResource(R.string.demo_no_feedback)
+                            )
                         }
                     }
                 }
@@ -321,7 +336,7 @@ fun Demonstration(viewModel: FinalDemonstrationViewModel, context: Context, nav:
                             .fillMaxWidth()
                             .padding(top = 24.dp)
                             .height(52.dp)
-                    ) { Text(text = if (demo.hasVideo) "Reemplazar video" else "Grabar y subir video") }
+                    ) { Text(text = stringResource(if (demo.hasVideo) R.string.demo_replace_video else R.string.demo_record_video)) }
                 }
                 if (demo.canReschedule()) {
                     OutlinedButton(
@@ -331,12 +346,12 @@ fun Demonstration(viewModel: FinalDemonstrationViewModel, context: Context, nav:
                             .fillMaxWidth()
                             .padding(top = 12.dp)
                             .height(52.dp)
-                    ) { Text(text = "Reprogramar") }
+                    ) { Text(text = stringResource(R.string.demo_reschedule)) }
                     TextButton(
                         enabled = !working && viewModel.connectivity.isOnline,
                         onClick = { confirmCancel = true },
                         modifier = Modifier.padding(top = 4.dp)
-                    ) { Text(text = "Cancelar demostración", color = Error) }
+                    ) { Text(text = stringResource(R.string.demo_cancel_button), color = Error) }
                 }
                 if (demo.status == "Rejected") {
                     Button(
@@ -345,10 +360,10 @@ fun Demonstration(viewModel: FinalDemonstrationViewModel, context: Context, nav:
                             .fillMaxWidth()
                             .padding(top = 24.dp)
                             .height(52.dp)
-                    ) { Text(text = "Programar otra demostración") }
+                    ) { Text(text = stringResource(R.string.demo_schedule_another)) }
                 }
                 TextButton(enabled = !working, onClick = { load() }, modifier = Modifier.padding(top = 8.dp)) {
-                    Text(text = "Actualizar estado")
+                    Text(text = stringResource(R.string.demo_refresh_status))
                 }
             }
         }
@@ -359,19 +374,15 @@ fun Demonstration(viewModel: FinalDemonstrationViewModel, context: Context, nav:
 // Texto y colores del estado (nunca solo color: el chip siempre lleva texto)
 private class StatusLook(val label: String, val message: String, val color: Color, val container: Color)
 
-private fun lookOf(demo: FinalDemonstration): StatusLook = when (demo.status) {
-    "Scheduled" -> StatusLook(
-        "Programada", "Cuando estés listo, graba y sube el video de tu demostración.", SkillBlue, SkillBlueContainer
-    )
-    "VideoSubmitted" -> StatusLook(
-        "En revisión", "El Verificador está revisando tu video. Puedes reemplazarlo hasta que lo revise.",
-        Warning, WarningContainer
-    )
-    "Approved" -> StatusLook("Aprobada", "¡Aprobaste tu demostración final!", Success, SuccessContainer)
-    "Rejected" -> StatusLook(
-        "Rechazada", "El Verificador no aprobó tu demostración. Puedes programar otra.", Error, ErrorContainer
-    )
-    else -> StatusLook(demonstrationStatusLabel(demo.status), "", TextSecondary, NeutralSurface)
+private fun lookOf(texts: Texts, demo: FinalDemonstration): StatusLook {
+    val label = demonstrationStatusLabel(texts, demo.status)
+    return when (demo.status) {
+        "Scheduled" -> StatusLook(label, texts.get(R.string.demo_message_scheduled), SkillBlue, SkillBlueContainer)
+        "VideoSubmitted" -> StatusLook(label, texts.get(R.string.demo_message_in_review), Warning, WarningContainer)
+        "Approved" -> StatusLook(label, texts.get(R.string.demo_message_approved), Success, SuccessContainer)
+        "Rejected" -> StatusLook(label, texts.get(R.string.demo_message_rejected), Error, ErrorContainer)
+        else -> StatusLook(label, "", TextSecondary, NeutralSurface)
+    }
 }
 
 @Composable
@@ -438,9 +449,9 @@ private fun DateTimeDialogs(initial: LocalDateTime, onDismiss: () -> Unit, onPic
                         date = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()
                         step = 1
                     }
-                }) { Text(text = "Siguiente") }
+                }) { Text(text = stringResource(R.string.common_next)) }
             },
-            dismissButton = { TextButton(onClick = onDismiss) { Text(text = "Cancelar") } }
+            dismissButton = { TextButton(onClick = onDismiss) { Text(text = stringResource(R.string.common_cancel)) } }
         ) {
             DatePicker(state = state)
         }
@@ -448,14 +459,14 @@ private fun DateTimeDialogs(initial: LocalDateTime, onDismiss: () -> Unit, onPic
         val time = rememberTimePickerState(initialHour = initial.hour, initialMinute = 0, is24Hour = true)
         AlertDialog(
             onDismissRequest = onDismiss,
-            title = { Text(text = "Elige la hora") },
+            title = { Text(text = stringResource(R.string.demo_pick_time)) },
             text = { TimePicker(state = time) },
             confirmButton = {
                 TextButton(onClick = {
                     onPicked(LocalDateTime.of(date, LocalTime.of(time.hour, time.minute)))
-                }) { Text(text = "Aceptar") }
+                }) { Text(text = stringResource(R.string.common_accept)) }
             },
-            dismissButton = { TextButton(onClick = { step = 0 }) { Text(text = "Atrás") } }
+            dismissButton = { TextButton(onClick = { step = 0 }) { Text(text = stringResource(R.string.common_back)) } }
         )
     }
 }

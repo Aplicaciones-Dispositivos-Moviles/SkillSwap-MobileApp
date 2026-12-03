@@ -3,6 +3,7 @@ package com.innovify.skillswap.assessment.application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.innovify.skillswap.R
 import com.innovify.skillswap.assessment.domain.AttachEvidenceRequest
 import com.innovify.skillswap.assessment.domain.CreateVerifierProfileRequest
 import com.innovify.skillswap.assessment.domain.StudentReevaluation
@@ -22,7 +23,7 @@ class VerificationCaseViewModel(session: SessionStore) : SessionAwareViewModel(s
     // Estado, decisión, notas del Verificador y, en un quiz, las preguntas falladas. true si lo leyó.
     suspend fun loadCase(caseId: Int): Boolean {
         if (!connectivity.isOnline) {
-            errorMessage = "Necesitas internet para ver el estado del caso"
+            errorMessage = text(R.string.case_error_offline)
             return false
         }
         return try {
@@ -33,14 +34,14 @@ class VerificationCaseViewModel(session: SessionStore) : SessionAwareViewModel(s
                 true
             } else {
                 errorMessage = when (response.code()) {
-                    403 -> "Este caso no es tuyo"
-                    404 -> "No encontramos ese caso"
-                    else -> messageFrom(response, "No se pudo cargar el caso (${response.code()})")
+                    403 -> text(R.string.case_error_not_yours)
+                    404 -> text(R.string.case_error_not_found)
+                    else -> messageFrom(response, text(R.string.case_error_load_code, response.code()))
                 }
                 false
             }
         } catch (e: Exception) {
-            errorMessage = "No se pudo conectar con el servidor"
+            errorMessage = text(R.string.error_server_unreachable)
             false
         }
     }
@@ -48,7 +49,7 @@ class VerificationCaseViewModel(session: SessionStore) : SessionAwareViewModel(s
     // US26: adjunta (o reemplaza) el enlace de evidencia de un caso abierto. true si se guardó.
     suspend fun attachEvidence(caseId: Int, url: String): Boolean {
         if (!connectivity.isOnline) {
-            errorMessage = "Necesitas internet para adjuntar la evidencia"
+            errorMessage = text(R.string.case_error_evidence_offline)
             return false
         }
         return try {
@@ -59,16 +60,16 @@ class VerificationCaseViewModel(session: SessionStore) : SessionAwareViewModel(s
                 true
             } else {
                 errorMessage = when (response.code()) {
-                    400 -> "El enlace debe empezar con http:// o https://"
-                    403 -> "Este caso no es tuyo"
-                    404 -> "No encontramos ese caso"
-                    409 -> "El caso ya fue resuelto: no se puede adjuntar más evidencia"
-                    else -> messageFrom(response, "No se pudo adjuntar la evidencia (${response.code()})")
+                    400 -> text(R.string.case_error_evidence_url)
+                    403 -> text(R.string.case_error_not_yours)
+                    404 -> text(R.string.case_error_not_found)
+                    409 -> text(R.string.case_error_evidence_resolved)
+                    else -> messageFrom(response, text(R.string.case_error_evidence_code, response.code()))
                 }
                 false
             }
         } catch (e: Exception) {
-            errorMessage = "No se pudo conectar con el servidor"
+            errorMessage = text(R.string.error_server_unreachable)
             false
         }
     }
@@ -76,7 +77,7 @@ class VerificationCaseViewModel(session: SessionStore) : SessionAwareViewModel(s
     // Apela un caso rechazado (una sola vez). El backend lo reabre con otro Verificador. true si se envió.
     suspend fun appealCase(caseId: Int): Boolean {
         if (!connectivity.isOnline) {
-            errorMessage = "Necesitas internet para apelar"
+            errorMessage = text(R.string.case_error_appeal_offline)
             return false
         }
         return try {
@@ -87,14 +88,14 @@ class VerificationCaseViewModel(session: SessionStore) : SessionAwareViewModel(s
                 true
             } else {
                 errorMessage = when (response.code()) {
-                    403 -> "Este caso no es tuyo"
-                    404 -> "No encontramos ese caso"
-                    else -> messageFrom(response, "No se pudo enviar la apelación (${response.code()})")
+                    403 -> text(R.string.case_error_not_yours)
+                    404 -> text(R.string.case_error_not_found)
+                    else -> messageFrom(response, text(R.string.case_error_appeal_code, response.code()))
                 }
                 false
             }
         } catch (e: Exception) {
-            errorMessage = "No se pudo conectar con el servidor"
+            errorMessage = text(R.string.error_server_unreachable)
             false
         }
     }
@@ -127,13 +128,13 @@ class VerificationCaseViewModel(session: SessionStore) : SessionAwareViewModel(s
                 CreateVerifierProfileRequest(skillTag)
             )
             when {
-                response.isSuccessful -> "Listo: ya puedes recibir casos de $skillTag como Verificador"
-                response.code() == 409 -> "Ya estás habilitado como Verificador de $skillTag"
-                response.code() == 403 -> messageFrom(response, "Completa este nodo antes de habilitarte como Verificador")
-                else -> messageFrom(response, "No se pudo habilitar como Verificador (${response.code()})")
+                response.isSuccessful -> text(R.string.verifier_enabled, skillTag)
+                response.code() == 409 -> text(R.string.verifier_already_enabled, skillTag)
+                response.code() == 403 -> messageFrom(response, text(R.string.verifier_complete_node_first))
+                else -> messageFrom(response, text(R.string.verifier_error_code, response.code()))
             }
         } catch (e: Exception) {
-            "No se pudo conectar con el servidor"
+            text(R.string.error_server_unreachable)
         }
     }
 }

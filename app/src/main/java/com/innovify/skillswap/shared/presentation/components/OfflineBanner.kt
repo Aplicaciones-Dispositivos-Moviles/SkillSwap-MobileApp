@@ -8,7 +8,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.innovify.skillswap.R
 import com.innovify.skillswap.shared.infrastructure.connectivity.ConnectivityObserver
 
 // T49: franja que avisa que se están mostrando datos guardados. No se dibuja si hay conexión.
@@ -23,8 +25,7 @@ fun OfflineBanner(connectivity: ConnectivityObserver, showingCache: Boolean) {
                 .padding(bottom = 10.dp)
         ) {
             Text(
-                text = if (offline) "Sin conexión. Mostrando datos guardados en tu teléfono."
-                else "No se pudo conectar con el servidor. Mostrando datos guardados.",
+                text = stringResource(if (offline) R.string.offline_no_connection else R.string.offline_server_unreachable),
                 color = MaterialTheme.colorScheme.onErrorContainer,
                 modifier = Modifier.padding(12.dp)
             )

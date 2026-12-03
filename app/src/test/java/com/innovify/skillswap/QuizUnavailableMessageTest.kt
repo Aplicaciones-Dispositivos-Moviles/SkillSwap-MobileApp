@@ -10,12 +10,17 @@ class QuizUnavailableMessageTest {
     fun offlineSaysThatInternetIsNeeded() {
         assertEquals(
             "Necesitas conexión a internet para abrir este quiz. Conéctate y vuelve a intentarlo.",
-            quizUnavailableMessage(isOnline = false)
+            quizUnavailableMessage(ResourceTexts.spanish, isOnline = false)
+        )
+        assertEquals(
+            "You need an internet connection to open this quiz. Connect and try again.",
+            quizUnavailableMessage(ResourceTexts.english, isOnline = false)
         )
     }
 
     @Test
     fun onlineKeepsTheGenericMessage() {
-        assertEquals("No se pudo abrir el quiz de este nodo.", quizUnavailableMessage(isOnline = true))
+        assertEquals("No se pudo abrir el quiz de este nodo.", quizUnavailableMessage(ResourceTexts.spanish, isOnline = true))
+        assertEquals("Couldn't open the quiz of this node.", quizUnavailableMessage(ResourceTexts.english, isOnline = true))
     }
 }

@@ -51,24 +51,9 @@ data class FinalDemonstration(
     fun isReviewed(): Boolean = status == "Approved" || status == "Rejected"
 }
 
-fun modalityLabel(modality: String): String = when (modality) {
-    "AdvancedProject" -> "Proyecto avanzado"
-    "SupervisedExam" -> "Examen supervisado"
-    else -> modality
-}
-
-fun demonstrationStatusLabel(status: String): String = when (status) {
-    "Scheduled" -> "Programada"
-    "VideoSubmitted" -> "En revisión"
-    "Approved" -> "Aprobada"
-    "Rejected" -> "Rechazada"
-    "Cancelled" -> "Cancelada"
-    else -> status
-}
-
 // true si el momento elegido está al menos 24 horas (más un minuto de margen) por delante de ahora
 fun isFarEnoughAhead(scheduledAt: Instant, now: Instant = Instant.now()): Boolean =
     !scheduledAt.isBefore(now.plus(Duration.ofHours(MIN_HOURS_AHEAD)).plusSeconds(60))
 
-// Who reviews the demonstration: the Verificador's public username, never the internal id.
-fun verifierLabel(username: String?): String = username?.takeIf { it.isNotBlank() }?.let { "@$it" } ?: "Asignado"
+// The modality, status and verifier labels shown to the Student are in
+// finaldemonstration/presentation/DemonstrationLabels.kt.
