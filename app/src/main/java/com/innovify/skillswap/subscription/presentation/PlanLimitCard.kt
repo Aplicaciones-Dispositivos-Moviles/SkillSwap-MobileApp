@@ -12,7 +12,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.innovify.skillswap.R
 import com.innovify.skillswap.shared.presentation.theme.Warning
 import com.innovify.skillswap.shared.presentation.theme.WarningContainer
 
@@ -27,7 +29,7 @@ fun PlanLimitCard(message: String, showUpgrade: Boolean, onUpgrade: () -> Unit, 
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "Alcanzaste el límite de tu plan",
+                text = stringResource(R.string.plan_limit_title),
                 style = MaterialTheme.typography.titleSmall,
                 color = Warning
             )
@@ -43,7 +45,7 @@ fun PlanLimitCard(message: String, showUpgrade: Boolean, onUpgrade: () -> Unit, 
                         .fillMaxWidth()
                         .padding(top = 12.dp)
                         .height(52.dp)
-                ) { Text(text = "Pasar al plan mensual") }
+                ) { Text(text = stringResource(R.string.plan_limit_upgrade)) }
             }
             OutlinedButton(
                 onClick = onContinue,
@@ -51,7 +53,7 @@ fun PlanLimitCard(message: String, showUpgrade: Boolean, onUpgrade: () -> Unit, 
                     .fillMaxWidth()
                     .padding(top = 8.dp)
                     .height(52.dp)
-            ) { Text(text = "Continuar con el plan gratuito") }
+            ) { Text(text = stringResource(R.string.plan_limit_continue_free)) }
         }
     }
 }

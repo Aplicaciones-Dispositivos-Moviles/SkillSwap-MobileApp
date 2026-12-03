@@ -3,6 +3,7 @@ package com.innovify.skillswap.subscription.application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.innovify.skillswap.R
 import com.innovify.skillswap.shared.application.SessionAwareViewModel
 import com.innovify.skillswap.shared.application.SessionStore
 import com.innovify.skillswap.subscription.domain.ReviewDeadlinePolicy
@@ -30,11 +31,11 @@ class SubscriptionViewModel(session: SessionStore) : SessionAwareViewModel(sessi
     suspend fun loadPlan(): Boolean {
         val userId = session.user?.id
         if (userId == null) {
-            errorMessage = "Inicia sesión para ver tu plan"
+            errorMessage = text(R.string.plan_error_signed_out)
             return false
         }
         if (!connectivity.isOnline) {
-            errorMessage = "Necesitas internet para ver tu plan"
+            errorMessage = text(R.string.plan_error_offline)
             return false
         }
         return try {
@@ -45,13 +46,13 @@ class SubscriptionViewModel(session: SessionStore) : SessionAwareViewModel(sessi
                 true
             } else {
                 errorMessage = when (response.code()) {
-                    403 -> "Este plan no es tuyo"
-                    else -> messageFrom(response, "No se pudo cargar tu plan (${response.code()})")
+                    403 -> text(R.string.plan_error_not_yours)
+                    else -> messageFrom(response, text(R.string.plan_error_load_code, response.code()))
                 }
                 false
             }
         } catch (e: Exception) {
-            errorMessage = "No se pudo conectar con el servidor"
+            errorMessage = text(R.string.error_server_unreachable)
             false
         }
     }
@@ -67,7 +68,7 @@ class SubscriptionViewModel(session: SessionStore) : SessionAwareViewModel(sessi
     // Activa Premium (cobro simulado en el servidor) y vuelve a leer el plan. true si quedó activo.
     suspend fun subscribe(): Boolean {
         if (!connectivity.isOnline) {
-            errorMessage = "Necesitas internet para activar Premium"
+            errorMessage = text(R.string.plan_error_subscribe_offline)
             return false
         }
         return try {
@@ -77,15 +78,15 @@ class SubscriptionViewModel(session: SessionStore) : SessionAwareViewModel(sessi
                 true
             } else {
                 errorMessage = when (response.code()) {
-                    400 -> "El producto de pago no es válido"
-                    422 -> "No encontramos una compra activa. Intenta de nuevo"
-                    503 -> "El servicio de pagos no responde. Intenta en unos minutos"
-                    else -> messageFrom(response, "No se pudo activar Premium (${response.code()})")
+                    400 -> text(R.string.plan_error_invalid_product)
+                    422 -> text(R.string.plan_error_no_purchase)
+                    503 -> text(R.string.plan_error_payments_down)
+                    else -> messageFrom(response, text(R.string.plan_error_subscribe_code, response.code()))
                 }
                 false
             }
         } catch (e: Exception) {
-            errorMessage = "No se pudo conectar con el servidor"
+            errorMessage = text(R.string.error_server_unreachable)
             false
         }
     }
@@ -94,11 +95,11 @@ class SubscriptionViewModel(session: SessionStore) : SessionAwareViewModel(sessi
     suspend fun cancelSubscription(): Boolean {
         val subscription = plan?.subscription
         if (subscription == null) {
-            errorMessage = "No tienes una suscripción activa"
+            errorMessage = text(R.string.plan_error_no_subscription)
             return false
         }
         if (!connectivity.isOnline) {
-            errorMessage = "Necesitas internet para cancelar"
+            errorMessage = text(R.string.plan_error_cancel_offline)
             return false
         }
         return try {
@@ -108,16 +109,16 @@ class SubscriptionViewModel(session: SessionStore) : SessionAwareViewModel(sessi
                 true
             } else {
                 errorMessage = when (response.code()) {
-                    403 -> "Esta suscripción no es tuya"
-                    404 -> "No encontramos la suscripción"
-                    409 -> "Tu suscripción ya venció"
-                    503 -> "El servicio de pagos no responde. No se cambió nada, intenta en unos minutos"
-                    else -> messageFrom(response, "No se pudo cancelar (${response.code()})")
+                    403 -> text(R.string.plan_error_subscription_not_yours)
+                    404 -> text(R.string.plan_error_subscription_not_found)
+                    409 -> text(R.string.plan_error_subscription_expired)
+                    503 -> text(R.string.plan_error_payments_down_cancel)
+                    else -> messageFrom(response, text(R.string.plan_error_cancel_code, response.code()))
                 }
                 false
             }
         } catch (e: Exception) {
-            errorMessage = "No se pudo conectar con el servidor"
+            errorMessage = text(R.string.error_server_unreachable)
             false
         }
     }
