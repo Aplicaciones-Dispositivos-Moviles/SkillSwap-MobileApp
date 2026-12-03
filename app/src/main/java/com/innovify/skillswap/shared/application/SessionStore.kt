@@ -1,10 +1,11 @@
 package com.innovify.skillswap.shared.application
 
+import android.app.Application
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.ViewModel
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.innovify.skillswap.iam.domain.AuthUser
 import com.innovify.skillswap.iam.infrastructure.iamApi
@@ -17,7 +18,10 @@ import kotlinx.coroutines.launch
 // State shared by every bounded context: the signed-in user, the last error, the connection state and the
 // single local database. Activity-scoped (created in MainActivity) so it lives exactly as long as the
 // per-context ViewModels that read it.
-class SessionStore : ViewModel() {
+class SessionStore(application: Application) : AndroidViewModel(application) {
+
+    // Messages of the ViewModels in the phone's language (string resources of the application).
+    val texts: Texts = application.texts()
 
     // ------------------------------------------------------------ OFFLINE (T49)
     // Estado de la conexión (se arranca en MainActivity) y base SQLite local.

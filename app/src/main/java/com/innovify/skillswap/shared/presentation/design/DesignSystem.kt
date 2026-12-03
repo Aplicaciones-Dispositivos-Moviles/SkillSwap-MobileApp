@@ -1,5 +1,6 @@
 package com.innovify.skillswap.shared.presentation.design
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -37,12 +38,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.innovify.skillswap.R
 import com.innovify.skillswap.shared.presentation.theme.NeutralBorder
 import com.innovify.skillswap.shared.presentation.theme.SkillBlue
 import com.innovify.skillswap.shared.presentation.theme.SkillBlueContainer
@@ -57,11 +60,11 @@ val CardBorder = Color(0xFFE5E7EB)
 val MutedText = Color(0xFF8A919E)
 
 /** The four top-level destinations of the Student app (Figma bottom navigation). */
-enum class StudentTab(val label: String, val icon: ImageVector) {
-    Path("Mi ruta", Icons.Filled.Home),
-    Certificates("Certificados", Icons.Filled.Star),
-    Assessments("Evaluaciones", Icons.AutoMirrored.Filled.List),
-    Profile("Perfil", Icons.Filled.Person)
+enum class StudentTab(@StringRes val label: Int, val icon: ImageVector) {
+    Path(R.string.tab_path, Icons.Filled.Home),
+    Certificates(R.string.tab_certificates, Icons.Filled.Star),
+    Assessments(R.string.tab_assessments, Icons.AutoMirrored.Filled.List),
+    Profile(R.string.tab_profile, Icons.Filled.Person)
 }
 
 /** Bottom navigation shared by the four top-level screens. */
@@ -75,7 +78,7 @@ fun StudentBottomBar(selected: StudentTab, onSelect: (StudentTab) -> Unit) {
                 icon = { Icon(tab.icon, contentDescription = null) },
                 label = {
                     Text(
-                        tab.label,
+                        stringResource(tab.label),
                         fontSize = 12.sp,
                         fontWeight = if (tab == selected) FontWeight.SemiBold else FontWeight.Medium
                     )
@@ -212,8 +215,8 @@ private fun TimelineMarker(state: TimelineState, number: Int?) {
     Box(ring, contentAlignment = Alignment.Center) {
         Box(marker, contentAlignment = Alignment.Center) {
             when (state) {
-                TimelineState.Done -> Icon(Icons.Filled.Check, contentDescription = "Completado", tint = content, modifier = Modifier.size(20.dp))
-                TimelineState.Locked -> Icon(Icons.Filled.Lock, contentDescription = "Bloqueado", tint = content, modifier = Modifier.size(18.dp))
+                TimelineState.Done -> Icon(Icons.Filled.Check, contentDescription = stringResource(R.string.common_completed), tint = content, modifier = Modifier.size(20.dp))
+                TimelineState.Locked -> Icon(Icons.Filled.Lock, contentDescription = stringResource(R.string.common_locked), tint = content, modifier = Modifier.size(18.dp))
                 else -> Text(number?.toString() ?: "", color = content, fontWeight = FontWeight.Bold)
             }
         }
