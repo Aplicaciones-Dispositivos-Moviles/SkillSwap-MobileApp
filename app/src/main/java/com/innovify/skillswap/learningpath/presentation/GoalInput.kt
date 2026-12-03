@@ -22,9 +22,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
+import com.innovify.skillswap.R
 import com.innovify.skillswap.learningpath.application.LearningPathViewModel
 import com.innovify.skillswap.shared.presentation.components.OfflineBanner
 import com.innovify.skillswap.shared.presentation.design.FlowChip
@@ -51,12 +53,14 @@ fun GoalInput(viewModel: LearningPathViewModel, context: Context, nav: NavHostCo
     var goal by rememberSaveable { mutableStateOf(viewModel.goal) }
     var goalError by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
-    val examples = listOf("APIs REST con JWT", "Diseño UX móvil", "SQL para análisis de datos")
+    val examples = listOf(
+        stringResource(R.string.goal_example_1), stringResource(R.string.goal_example_2), stringResource(R.string.goal_example_3)
+    )
 
     fun generate() {
         val text = goal.trim()
         if (text.isEmpty()) {
-            goalError = "Escribe tu meta para generar tu ruta"
+            goalError = context.getString(R.string.goal_error_empty)
             return
         }
         loading = true
@@ -72,14 +76,16 @@ fun GoalInput(viewModel: LearningPathViewModel, context: Context, nav: NavHostCo
     }
 
     FlowScaffold(
-        topBar = { FlowTopBar(title = "Nueva ruta", close = true, onBack = { nav.popBackStack() }) },
+        topBar = { FlowTopBar(title = stringResource(R.string.goal_title), close = true, onBack = { nav.popBackStack() }) },
         bottomBar = {
             PrimaryActionButton(
-                text = when {
-                    loading -> "Buscando habilidades…"
-                    !viewModel.connectivity.isOnline -> "Necesitas internet para generar tu ruta"
-                    else -> "Generar mi ruta"
-                },
+                text = stringResource(
+                    when {
+                        loading -> R.string.goal_searching
+                        !viewModel.connectivity.isOnline -> R.string.goal_needs_internet
+                        else -> R.string.goal_generate
+                    }
+                ),
                 enabled = !loading && viewModel.connectivity.isOnline,
                 loading = loading,
                 icon = FlowIcons.Sparkle,
@@ -89,22 +95,22 @@ fun GoalInput(viewModel: LearningPathViewModel, context: Context, nav: NavHostCo
     ) {
         OfflineBanner(viewModel.connectivity, viewModel.showingCache)
 
-        FlowChip(text = "Asistente de rutas con IA", color = AiViolet, container = AiContainer, icon = FlowIcons.Sparkle)
+        FlowChip(text = stringResource(R.string.goal_ai_chip), color = AiViolet, container = AiContainer, icon = FlowIcons.Sparkle)
         FlowHeadline(
-            title = "¿Qué quieres aprender?",
-            subtitle = "Descríbelo con tus palabras. No necesitas saber el nombre exacto del curso ni de la certificación.",
+            title = stringResource(R.string.goal_headline),
+            subtitle = stringResource(R.string.goal_subtitle),
             modifier = Modifier.padding(top = 12.dp)
         )
 
         Text(
-            text = "Tu meta de aprendizaje",
+            text = stringResource(R.string.goal_label),
             style = MaterialTheme.typography.titleSmall,
             color = TextPrimary,
             modifier = Modifier.padding(top = 24.dp, bottom = 8.dp)
         )
         OutlinedTextField(
             value = goal,
-            placeholder = { Text(text = "Quiero aprender a analizar datos con Python para…") },
+            placeholder = { Text(text = stringResource(R.string.goal_placeholder)) },
             minLines = 4,
             enabled = !loading,
             isError = goalError != null,
@@ -117,7 +123,7 @@ fun GoalInput(viewModel: LearningPathViewModel, context: Context, nav: NavHostCo
                 // Ayuda (o error) a la izquierda y contador a la derecha
                 Row(Modifier.fillMaxWidth()) {
                     Text(
-                        text = goalError ?: "Incluye para qué lo necesitas (prácticas, proyecto o trabajo): así tu ruta será más precisa.",
+                        text = goalError ?: stringResource(R.string.goal_hint),
                         modifier = Modifier.weight(1f)
                     )
                     Text(text = "${goal.length} / 500", modifier = Modifier.padding(start = 8.dp))
@@ -131,7 +137,7 @@ fun GoalInput(viewModel: LearningPathViewModel, context: Context, nav: NavHostCo
         )
 
         Text(
-            text = "Metas de otros estudiantes",
+            text = stringResource(R.string.goal_examples_title),
             style = MaterialTheme.typography.bodyMedium,
             color = TextSecondary,
             modifier = Modifier.padding(top = 20.dp, bottom = 8.dp)

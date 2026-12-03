@@ -31,11 +31,17 @@ class HomeLabelsTest {
             node(5, 5, "sales", "Locked", requires = listOf("viz", "numpy")),
             node(6, 6, "ml", "Locked", requires = listOf("statistics"))
         )
-        assertEquals("Bloqueado", lockedReason(nodes[2], nodes))
-        assertEquals("Bloqueado · requiere el nodo 3", lockedReason(nodes[3], nodes))
-        assertEquals("Bloqueado · requiere los nodos 2 y 4", lockedReason(nodes[4], nodes))
+        val es = ResourceTexts.spanish
+        assertEquals("Bloqueado", lockedReason(es, nodes[2], nodes))
+        assertEquals("Bloqueado · requiere el nodo 3", lockedReason(es, nodes[3], nodes))
+        assertEquals("Bloqueado · requiere los nodos 2 y 4", lockedReason(es, nodes[4], nodes))
         // A prerequisite outside this path is named by its skill tag
-        assertEquals("Bloqueado · requiere statistics", lockedReason(nodes[5], nodes))
+        assertEquals("Bloqueado · requiere statistics", lockedReason(es, nodes[5], nodes))
+
+        val en = ResourceTexts.english
+        assertEquals("Locked", lockedReason(en, nodes[2], nodes))
+        assertEquals("Locked · requires node 3", lockedReason(en, nodes[3], nodes))
+        assertEquals("Locked · requires nodes 2 and 4", lockedReason(en, nodes[4], nodes))
     }
 
     @Test
@@ -55,9 +61,15 @@ class HomeLabelsTest {
             "Premium", limits,
             PlanSubscription(1, 7, "Mensual", null, 19.9, "PEN", status, "2026-10-28T12:00:00Z", null)
         )
-        assertNull(planSummary(null))
-        assertEquals("Plan gratuito", planSummary(StudentPlan("Free", limits, null)))
-        assertEquals("Plan mensual activo · vence el 28 oct", planSummary(premium("Active"), ZoneOffset.UTC))
-        assertEquals("Plan mensual cancelado · termina el 28 oct", planSummary(premium("Cancelled"), ZoneOffset.UTC))
+        val es = ResourceTexts.spanish
+        assertNull(planSummary(es, null))
+        assertEquals("Plan gratuito", planSummary(es, StudentPlan("Free", limits, null)))
+        assertEquals("Plan mensual activo · vence el 28 oct", planSummary(es, premium("Active"), ZoneOffset.UTC))
+        assertEquals("Plan mensual cancelado · termina el 28 oct", planSummary(es, premium("Cancelled"), ZoneOffset.UTC))
+
+        val en = ResourceTexts.english
+        assertEquals("Free plan", planSummary(en, StudentPlan("Free", limits, null)))
+        assertEquals("Monthly plan active · renews Oct 28", planSummary(en, premium("Active"), ZoneOffset.UTC))
+        assertEquals("Monthly plan cancelled · ends Oct 28", planSummary(en, premium("Cancelled"), ZoneOffset.UTC))
     }
 }
