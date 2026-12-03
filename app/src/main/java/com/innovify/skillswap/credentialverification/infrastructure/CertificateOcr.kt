@@ -12,6 +12,7 @@ import android.net.Uri
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import com.innovify.skillswap.R
 import java.io.ByteArrayOutputStream
 
 // ----------------------------------------------------------------------------------
@@ -130,13 +131,13 @@ object CertificateOcr {
     // - PDF de más de 10 MB: no se puede reducir, se rechaza.
     fun prepareUpload(context: Context, uri: Uri): UploadFile {
         val mime = detectMime(context, uri)
-            ?: throw IllegalStateException("Formato no soportado. Usa una foto JPG/PNG o un PDF")
+            ?: throw IllegalStateException(context.getString(R.string.certificate_error_format))
         val original = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-            ?: throw IllegalStateException("No se pudo leer el archivo")
+            ?: throw IllegalStateException(context.getString(R.string.certificate_error_read_file))
 
         if (mime == "application/pdf") {
             if (original.size > MAX_UPLOAD_BYTES) {
-                throw IllegalStateException("El PDF supera los 10 MB permitidos")
+                throw IllegalStateException(context.getString(R.string.certificate_error_pdf_size))
             }
             return UploadFile(original, mime, "certificate.pdf")
         }
@@ -146,7 +147,7 @@ object CertificateOcr {
         }
 
         val bitmap = loadImage(context, uri, 2048)
-            ?: throw IllegalStateException("No se pudo reducir la imagen")
+            ?: throw IllegalStateException(context.getString(R.string.certificate_error_resize))
         val out = ByteArrayOutputStream()
         bitmap.compress(Bitmap.CompressFormat.JPEG, 85, out)
         return UploadFile(out.toByteArray(), "image/jpeg", "certificate.jpg")

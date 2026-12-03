@@ -1,27 +1,38 @@
 package com.innovify.skillswap.credentialverification.presentation
 
+import com.innovify.skillswap.R
+import com.innovify.skillswap.credentialverification.domain.CertificateField
+import com.innovify.skillswap.shared.application.Texts
 import com.innovify.skillswap.shared.presentation.design.StepStatus
 
-// Spanish labels for the backend certificate enums (the UI never shows the raw value of a known one).
+// Labels of the backend certificate enums in the phone's language (the UI never shows the raw value of a
+// known one).
 
-/** Certificate status ("Pending" | "Unverified" | "Suspicious" | "Verified" | "Rejected") in Spanish. */
-fun certificateStatusLabel(status: String?): String = when (status) {
+/** Certificate status ("Pending" | "Unverified" | "Suspicious" | "Verified" | "Rejected"). */
+fun certificateStatusLabel(texts: Texts, status: String?): String = when (status) {
     null -> "—"
-    "Pending" -> "Pendiente"
-    "Unverified" -> "Sin verificar"
-    "Suspicious" -> "Sospechoso"
-    "Verified" -> "Verificado"
-    "Rejected" -> "Rechazado"
+    "Pending" -> texts.get(R.string.certificate_status_pending)
+    "Unverified" -> texts.get(R.string.certificate_status_unverified)
+    "Suspicious" -> texts.get(R.string.certificate_status_suspicious)
+    "Verified" -> texts.get(R.string.certificate_status_verified)
+    "Rejected" -> texts.get(R.string.certificate_status_rejected)
     else -> status
 }
 
-/** Document risk level ("LowRisk" | "Review" | "HighRisk") in Spanish. */
-fun riskLevelLabel(riskLevel: String?): String = when (riskLevel) {
+/** Document risk level ("LowRisk" | "Review" | "HighRisk"). */
+fun riskLevelLabel(texts: Texts, riskLevel: String?): String = when (riskLevel) {
     null -> "—"
-    "LowRisk" -> "Riesgo bajo"
-    "Review" -> "Requiere revisión"
-    "HighRisk" -> "Riesgo alto"
+    "LowRisk" -> texts.get(R.string.certificate_risk_low)
+    "Review" -> texts.get(R.string.certificate_risk_review)
+    "HighRisk" -> texts.get(R.string.certificate_risk_high)
     else -> riskLevel
+}
+
+/** Message under a certificate field that blocks the send. */
+fun certificateFieldMessage(texts: Texts, field: CertificateField): String = when (field) {
+    CertificateField.Institution -> texts.get(R.string.certificate_field_institution_missing)
+    CertificateField.Course -> texts.get(R.string.certificate_field_course_missing)
+    CertificateField.IssueDate -> texts.get(R.string.certificate_field_date_missing)
 }
 
 /**
