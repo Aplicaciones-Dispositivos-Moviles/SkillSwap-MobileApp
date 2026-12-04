@@ -338,10 +338,6 @@
     <string name="case_error_evidence_code">No se pudo adjuntar la evidencia (%1$d)</string>
     <string name="case_error_appeal_offline">Necesitas internet para apelar</string>
     <string name="case_error_appeal_code">No se pudo enviar la apelación (%1$d)</string>
-    <string name="verifier_enabled">Listo: ya puedes recibir casos de %1$s como Verificador</string>
-    <string name="verifier_already_enabled">Ya estás habilitado como Verificador de %1$s</string>
-    <string name="verifier_complete_node_first">Completa este nodo antes de habilitarte como Verificador</string>
-    <string name="verifier_error_code">No se pudo habilitar como Verificador (%1$d)</string>
 
     <!-- Assessment & Peer Review: pestaña Evaluaciones, quiz, resultado, caso de verificación y miniproyecto -->
     <string name="common_got_it">Entendido</string>
@@ -643,10 +639,8 @@
     <string name="node_add_certificate">Agrega tu certificado</string>
     <string name="node_paused_info">Esta ruta está pausada. Reanúdala para continuar.</string>
     <string name="node_upload_to_enable">Sube tu certificado para habilitar el quiz y el proyecto de este nodo.</string>
+    <string name="node_verifier_requirement">Para ser Verificador, completa toda la ruta y aprueba la demostración final con 70 o más. Así quedarás habilitado en cada habilidad de la ruta.</string>
     <string name="node_last_quiz_result">Ver último resultado del quiz</string>
-    <string name="node_enabling">Habilitando…</string>
-    <string name="node_enable_offline">Necesitas internet para habilitarte</string>
-    <string name="node_enable_verifier">Habilitarme como Verificador</string>
     <string name="certificate_take_photo">Tomar foto</string>
     <string name="certificate_take_photo_hint">Certificado impreso o en otra pantalla</string>
     <string name="certificate_upload_file">Subir archivo</string>

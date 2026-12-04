@@ -3,7 +3,6 @@ package com.innovify.skillswap.assessment.infrastructure
 import com.innovify.skillswap.assessment.domain.AssessmentAttempt
 import com.innovify.skillswap.assessment.domain.AssessmentBlueprint
 import com.innovify.skillswap.assessment.domain.AttachEvidenceRequest
-import com.innovify.skillswap.assessment.domain.CreateVerifierProfileRequest
 import com.innovify.skillswap.assessment.domain.MiniProject
 import com.innovify.skillswap.assessment.domain.MiniProjectSubmission
 import com.innovify.skillswap.assessment.domain.StudentReevaluation
@@ -22,11 +21,6 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface AssessmentApi {
-
-    // Habilita al Estudiante como Verificador de la habilidad de un nodo que completó.
-    // 201 perfil creado | 200 habilidad agregada | 400 | 403 nodo no completado | 409 ya habilitado
-    @POST("api/v1/verifier-profiles")
-    suspend fun createVerifierProfile(@Body body: CreateVerifierProfileRequest): Response<ResponseBody>
 
     // Genera con IA el quiz del nodo (sin respuestas correctas). Cada llamada crea uno nuevo.
     // 201 AssessmentBlueprint | 403 | 404 | 409 nodo bloqueado o completado | 503 falló la IA

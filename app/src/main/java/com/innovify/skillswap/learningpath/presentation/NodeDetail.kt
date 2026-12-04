@@ -61,6 +61,7 @@ import com.innovify.skillswap.shared.presentation.design.SectionHeader
 import com.innovify.skillswap.shared.presentation.theme.NeutralBorder
 import com.innovify.skillswap.shared.presentation.theme.NeutralSurface
 import com.innovify.skillswap.shared.presentation.theme.SkillBlue
+import com.innovify.skillswap.shared.presentation.theme.SkillBlueContainer
 import com.innovify.skillswap.shared.presentation.theme.SkillBlueDark
 import com.innovify.skillswap.shared.presentation.theme.Success
 import com.innovify.skillswap.shared.presentation.theme.SuccessContainer
@@ -113,7 +114,6 @@ fun NodeDetail(
     }
 
     val total = viewModel.path?.nodes?.size ?: 0
-    var enabling by remember { mutableStateOf(false) }
     val pathPaused = viewModel.path?.status == "Paused"
     // Flujo del informe: el certificado vinculado habilita la evaluación práctica del nodo (T50 quiz, T55 proyecto)
     val evaluationEnabled = node != null && node.status == "Available" && node.linkedCertificateId != null && !pathPaused
@@ -277,31 +277,16 @@ fun NodeDetail(
                     }
                 )
             }
+        }
 
-            // WF-10: con el nodo completado el Estudiante puede habilitarse como Verificador de esa habilidad
-            if (node.status == "Completed") {
-                SecondaryActionButton(
-                    text = stringResource(
-                        when {
-                            enabling -> R.string.node_enabling
-                            !viewModel.connectivity.isOnline -> R.string.node_enable_offline
-                            else -> R.string.node_enable_verifier
-                        }
-                    ),
-                    enabled = !enabling && viewModel.connectivity.isOnline,
-                    icon = FlowIcons.Verified,
-                    onClick = {
-                        enabling = true
-                        viewModel.viewModelScope.launch(Dispatchers.IO) {
-                            val message = verificationCaseViewModel.enableAsVerifier(node.skillTag)
-                            withContext(Dispatchers.Main) {
-                                enabling = false
-                                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-                            }
-                        }
-                    }
-                )
-            }
+        // R1: completar un nodo ya no habilita como Verificador; se explica el requisito real
+        if (node.status == "Completed") {
+            InfoCard(
+                icon = FlowIcons.Verified,
+                body = stringResource(R.string.node_verifier_requirement),
+                container = SkillBlueContainer,
+                modifier = Modifier.padding(top = 16.dp)
+            )
         }
     }
 }

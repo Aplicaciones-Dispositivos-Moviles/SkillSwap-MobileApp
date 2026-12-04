@@ -340,10 +340,6 @@
     <string name="case_error_evidence_code">Couldn\'t attach the evidence (%1$d)</string>
     <string name="case_error_appeal_offline">You need internet to appeal</string>
     <string name="case_error_appeal_code">Couldn\'t send the appeal (%1$d)</string>
-    <string name="verifier_enabled">Done: you can now receive %1$s cases as a Verifier</string>
-    <string name="verifier_already_enabled">You are already enabled as a Verifier of %1$s</string>
-    <string name="verifier_complete_node_first">Complete this node before enabling yourself as a Verifier</string>
-    <string name="verifier_error_code">Couldn\'t enable you as a Verifier (%1$d)</string>
 
     <!-- Assessment & Peer Review: assessments tab, quiz, result, verification case and mini-project -->
     <string name="common_got_it">Got it</string>
@@ -642,10 +638,8 @@
     <string name="node_add_certificate">Add your certificate</string>
     <string name="node_paused_info">This path is paused. Resume it to continue.</string>
     <string name="node_upload_to_enable">Upload your certificate to enable the quiz and the project of this node.</string>
+    <string name="node_verifier_requirement">To become a Verifier, complete the whole path and pass the final demonstration with 70 or more. That enables you in every skill of the path.</string>
     <string name="node_last_quiz_result">See the last quiz result</string>
-    <string name="node_enabling">Enabling…</string>
-    <string name="node_enable_offline">You need internet to enable yourself</string>
-    <string name="node_enable_verifier">Become a Verifier</string>
     <string name="certificate_take_photo">Take photo</string>
     <string name="certificate_take_photo_hint">Printed certificate or on another screen</string>
     <string name="certificate_upload_file">Upload file</string>
