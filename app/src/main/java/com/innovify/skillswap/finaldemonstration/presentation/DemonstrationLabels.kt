@@ -10,13 +10,18 @@ fun modalityLabel(texts: Texts, modality: String): String = when (modality) {
     else -> modality
 }
 
-/** Status of the final demonstration (Scheduled | VideoSubmitted | Approved | Rejected | Cancelled). */
+/** What the Student is told before pressing "Start": how long the chosen modality gives them. */
+fun startNotice(texts: Texts, modality: String): String =
+    texts.get(if (modality == "SupervisedExam") R.string.demo_notice_exam else R.string.demo_notice_project)
+
+/** Status of the final demonstration (Scheduled | VideoSubmitted | Approved | Rejected | Cancelled | Expired). */
 fun demonstrationStatusLabel(texts: Texts, status: String): String = when (status) {
-    "Scheduled" -> texts.get(R.string.demo_status_scheduled)
+    "Scheduled", "InProgress" -> texts.get(R.string.demo_status_in_progress)
     "VideoSubmitted" -> texts.get(R.string.demo_status_in_review)
     "Approved" -> texts.get(R.string.demo_status_approved)
     "Rejected" -> texts.get(R.string.demo_status_rejected)
     "Cancelled" -> texts.get(R.string.demo_status_cancelled)
+    "Expired" -> texts.get(R.string.demo_status_expired)
     else -> status
 }
 

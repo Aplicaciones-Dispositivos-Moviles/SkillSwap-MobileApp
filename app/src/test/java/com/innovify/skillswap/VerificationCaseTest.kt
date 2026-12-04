@@ -36,6 +36,35 @@ class VerificationCaseTest {
     }
 
     @Test
+    fun cannotAppealARejectedCertificateCase() {
+        // R4: rejecting a Certificate case already rejected the certificate; it cannot be appealed
+        assertFalse(case("Resolved", "Rejected", 0).copy(caseType = "Certificate", certificateId = 9).canAppeal())
+    }
+
+    @Test
+    fun acceptsEvidenceOnlyOnAnOpenQuizOrMiniProjectCase() {
+        assertTrue(case("Assigned", null, 0).acceptsEvidence())
+        assertTrue(case("Pending", null, 0).copy(caseType = "MiniProject").acceptsEvidence())
+        assertFalse(case("Resolved", "Rejected", 0).acceptsEvidence())
+    }
+
+    @Test
+    fun aCertificateCaseDoesNotAcceptEvidence() {
+        // R4: the certificate file is the evidence; the backend answers 409 CaseEvidenceNotAccepted
+        assertFalse(case("Assigned", null, 0).copy(caseType = "Certificate", certificateId = 9).acceptsEvidence())
+    }
+
+    @Test
+    fun readsTheCertificateOfACertificateCase() {
+        val json = """{"id":4,"attemptId":null,"submissionId":null,"studentId":5,"verifierUserId":7,"pathNodeId":3,
+            "skillTag":"java","caseType":"Certificate","status":"Assigned","decision":null,"rubricNotes":null,
+            "evidenceUrl":"https://storage.example/cert.pdf?sig=abc","appealCount":0,"reported":false,"certificateId":9}"""
+        val case = Gson().fromJson(json, VerificationCase::class.java)
+        assertEquals("Certificate", case.caseType)
+        assertEquals(9, case.certificateId)
+    }
+
+    @Test
     fun cannotAppealAnApprovedOrOpenCase() {
         assertFalse(case("Resolved", "Approved", 0).canAppeal())
         assertFalse(case("Assigned", null, 0).canAppeal())

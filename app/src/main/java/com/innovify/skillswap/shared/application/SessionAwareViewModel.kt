@@ -33,7 +33,15 @@ abstract class SessionAwareViewModel(protected val session: SessionStore) : View
     // Texto del error del backend (ProblemDetail.detail) o uno por defecto.
     protected fun messageFrom(response: Response<*>, fallback: String): String {
         return try {
-            val raw = response.errorBody()?.string()
+            messageFromBody(response.errorBody()?.string(), fallback)
+        } catch (e: Exception) {
+            fallback
+        }
+    }
+
+    // Same, for an error body already read (it can only be read once).
+    protected fun messageFromBody(raw: String?, fallback: String): String {
+        return try {
             val error = Gson().fromJson(raw, ApiError::class.java)
             error?.detail ?: error?.title ?: fallback
         } catch (e: Exception) {

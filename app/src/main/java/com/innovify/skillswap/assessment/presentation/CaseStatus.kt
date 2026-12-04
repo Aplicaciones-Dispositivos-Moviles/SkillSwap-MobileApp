@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
@@ -40,7 +41,11 @@ import com.innovify.skillswap.R
 import com.innovify.skillswap.shared.application.Texts
 import com.innovify.skillswap.shared.presentation.components.rememberTexts
 import com.innovify.skillswap.assessment.application.VerificationCaseViewModel
+import com.innovify.skillswap.assessment.domain.MAX_REPORT_REASON
+import com.innovify.skillswap.assessment.domain.ReportReasonProblem
 import com.innovify.skillswap.assessment.domain.VerificationCase
+import com.innovify.skillswap.assessment.domain.canReport
+import com.innovify.skillswap.assessment.domain.reportReasonProblem
 import com.innovify.skillswap.assessment.domain.VerificationCaseDetail
 import com.innovify.skillswap.assessment.domain.isHttpUrl
 import com.innovify.skillswap.shared.presentation.components.OfflineBanner
@@ -99,6 +104,13 @@ fun caseTimeline(case: VerificationCase): List<StepStatus> {
     return listOf(StepStatus.Done, assigned, review, decision)
 }
 
+/** Kind of evidence the case reviews: quiz, mini-project or (medium-risk) certificate. */
+fun caseTypeLabel(texts: Texts, caseType: String): String = when (caseType) {
+    "MiniProject" -> texts.get(R.string.case_type_project)
+    "Certificate" -> texts.get(R.string.case_type_certificate)
+    else -> texts.get(R.string.quiz_title)
+}
+
 // Texto y colores del estado del caso (nunca solo color: el chip siempre lleva texto)
 private class CaseLook(val label: String, val message: String, val color: Color, val container: Color)
 
@@ -137,6 +149,11 @@ fun CaseStatus(viewModel: VerificationCaseViewModel, context: Context, nav: NavH
     var evidenceUrl by remember { mutableStateOf("") }
     var evidenceError by remember { mutableStateOf<String?>(null) }
     var attaching by remember { mutableStateOf(false) }
+    // R3: reporte de la decisión (una vez por caso)
+    var showReport by remember { mutableStateOf(false) }
+    var reportReason by remember { mutableStateOf("") }
+    var reportError by remember { mutableStateOf<String?>(null) }
+    var reporting by remember { mutableStateOf(false) }
 
     // Lee el caso del backend (la red va en hilo IO, como en la plantilla del profe)
     fun load() {
@@ -203,8 +220,8 @@ fun CaseStatus(viewModel: VerificationCaseViewModel, context: Context, nav: NavH
                     )
                 }
             }
-            // US26: evidencia adicional (repositorio o portafolio) mientras el caso siga abierto
-            case.status != "Resolved" -> {
+            // US26: evidencia adicional (repositorio o portafolio) mientras el caso siga abierto; no en un caso de certificado
+            case.acceptsEvidence() -> {
                 {
                     PrimaryActionButton(
                         text = stringResource(if (!online) R.string.case_attach_offline else R.string.case_add_evidence),
@@ -238,7 +255,7 @@ fun CaseStatus(viewModel: VerificationCaseViewModel, context: Context, nav: NavH
         }
 
         val look = lookOf(texts, case)
-        val typeLabel = stringResource(if (case.caseType == "MiniProject") R.string.case_type_project else R.string.quiz_title)
+        val typeLabel = caseTypeLabel(texts, case.caseType)
         FlowChip(text = look.label, color = look.color, container = look.container)
         FlowHeadline(
             title = look.message,
@@ -335,6 +352,105 @@ fun CaseStatus(viewModel: VerificationCaseViewModel, context: Context, nav: NavH
                 modifier = Modifier.padding(top = 16.dp)
             )
         }
+
+        // R3: una decisión resuelta se puede reportar una vez; un Verificador senior la revisa
+        val reported = case.reported || case.id in viewModel.reportedCaseIds
+        if (case.canReport(alreadyReported = reported)) {
+            SecondaryActionButton(
+                text = stringResource(if (online) R.string.case_report else R.string.case_report_offline),
+                enabled = online && !reporting,
+                icon = Icons.Filled.Warning,
+                onClick = {
+                    reportError = null
+                    showReport = true
+                },
+                modifier = Modifier.padding(top = 16.dp)
+            )
+        } else if (reported) {
+            InfoCard(
+                icon = Icons.Filled.Info,
+                body = stringResource(R.string.case_report_sent_info),
+                container = SkillBlueContainer,
+                modifier = Modifier.padding(top = 16.dp)
+            )
+        }
+    }
+
+    // R3: motivo del reporte (1 a 1000 caracteres)
+    if (showReport && case != null && caseId != null) {
+        AlertDialog(
+            onDismissRequest = { if (!reporting) showReport = false },
+            title = { Text(text = stringResource(R.string.case_report_title)) },
+            text = {
+                Column {
+                    Text(
+                        text = stringResource(R.string.case_report_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextSecondary
+                    )
+                    OutlinedTextField(
+                        value = reportReason,
+                        label = { Text(text = stringResource(R.string.case_report_reason)) },
+                        minLines = 3,
+                        enabled = !reporting,
+                        isError = reportError != null,
+                        supportingText = {
+                            Text(text = reportError ?: "${reportReason.trim().length} / $MAX_REPORT_REASON")
+                        },
+                        onValueChange = {
+                            reportReason = it
+                            reportError = null
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 12.dp)
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !reporting && online,
+                    onClick = {
+                        when (reportReasonProblem(reportReason)) {
+                            ReportReasonProblem.Empty -> reportError = context.getString(R.string.case_report_reason_empty)
+                            ReportReasonProblem.TooLong -> reportError = context.getString(R.string.case_report_reason_too_long)
+                            null -> {
+                                reporting = true
+                                viewModel.viewModelScope.launch(Dispatchers.IO) {
+                                    val ok = viewModel.reportDecision(caseId, reportReason)
+                                    withContext(Dispatchers.Main) {
+                                        reporting = false
+                                        if (ok) reportReason = ""
+                                        // Tras enviarlo (o si el backend dice que ya no se puede) se cierra el diálogo
+                                        if (ok || caseId in viewModel.reportedCaseIds) showReport = false
+                                        Toast.makeText(
+                                            context,
+                                            if (ok) context.getString(R.string.case_report_sent) else viewModel.errorMessage,
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                    }
+                                }
+                            }
+                        }
+                    }
+                ) {
+                    Text(
+                        text = stringResource(
+                            when {
+                                reporting -> R.string.common_sending
+                                !online -> R.string.case_report_offline
+                                else -> R.string.case_report_send
+                            }
+                        )
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(enabled = !reporting, onClick = { showReport = false }) {
+                    Text(text = stringResource(R.string.common_cancel))
+                }
+            }
+        )
     }
 
     // US26: enlace de evidencia adicional (repositorio o portafolio)

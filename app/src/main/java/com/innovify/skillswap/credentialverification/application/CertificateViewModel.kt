@@ -16,6 +16,7 @@ import com.innovify.skillswap.credentialverification.infrastructure.CertificateO
 import com.innovify.skillswap.credentialverification.infrastructure.LocalCertificateDao
 import com.innovify.skillswap.credentialverification.infrastructure.UploadFile
 import com.innovify.skillswap.credentialverification.infrastructure.certificateApi
+import com.innovify.skillswap.credentialverification.presentation.certificateLinkConflictMessage
 import com.innovify.skillswap.learningpath.application.LearningPathViewModel
 import com.innovify.skillswap.shared.application.SessionAwareViewModel
 import com.innovify.skillswap.shared.application.SessionStore
@@ -213,11 +214,26 @@ class CertificateViewModel(
             if (response.isSuccessful && body != null) {
                 certificateLink = body
                 certificateMismatch = null
+                // R4: the link may change the certificate (medium risk -> UnderReview while its case is open)
+                body.certificateStatus?.let { status -> certificate = certificate?.copy(status = status) }
                 body.node?.let { learningPath.selectedNode = it }
                 true
             } else {
                 errorMessage = when (response.code()) {
-                    409 -> text(R.string.certificate_error_not_verified)
+                    409 -> {
+                        val raw = try {
+                            response.errorBody()?.string()
+                        } catch (e: Exception) {
+                            null
+                        }
+                        val title = try {
+                            Gson().fromJson(raw, ApiError::class.java)?.title
+                        } catch (e: Exception) {
+                            null
+                        }
+                        certificateLinkConflictMessage(texts, title)
+                            ?: messageFromBody(raw, text(R.string.certificate_error_not_verified))
+                    }
                     422 -> {
                         // El cuerpo solo se puede leer una vez: de él salen el mensaje y los nodos sugeridos
                         val raw = try {

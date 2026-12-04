@@ -123,7 +123,7 @@ fun DemonstrationVideo(viewModel: FinalDemonstrationViewModel, context: Context,
         Column(modifier = Modifier.padding(start = 8.dp)) {
             if (demo == null || !demo.canUploadVideo()) {
                 Text(
-                    text = stringResource(R.string.video_schedule_first),
+                    text = stringResource(R.string.video_start_first),
                     style = MaterialTheme.typography.bodyLarge
                 )
                 Button(

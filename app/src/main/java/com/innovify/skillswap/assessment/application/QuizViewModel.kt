@@ -10,6 +10,8 @@ import com.innovify.skillswap.assessment.domain.AssessmentAttempt
 import com.innovify.skillswap.assessment.domain.AssessmentBlueprint
 import com.innovify.skillswap.assessment.domain.MiniProjectSubmission
 import com.innovify.skillswap.assessment.domain.QuizProgress
+import com.innovify.skillswap.assessment.domain.QuizWait
+import com.innovify.skillswap.assessment.domain.quizRetryAtOf
 import com.innovify.skillswap.assessment.domain.SubmitAttemptRequest
 import com.innovify.skillswap.assessment.infrastructure.MiniProjectDao
 import com.innovify.skillswap.assessment.infrastructure.QuizDao
@@ -177,6 +179,19 @@ class QuizViewModel(session: SessionStore) : SessionAwareViewModel(session) {
     var quizMessage: String by mutableStateOf("")
     // Código HTTP del último envío de quiz que falló (0 = sin respuesta del servidor, p. ej. sin internet)
     var lastSendCode: Int by mutableStateOf(0)
+    // R7: espera tras un intento fallido que informó el backend (409 QuizRetryNotYetAllowed con retryAt)
+    var quizWait: QuizWait? by mutableStateOf(null)
+
+    // true (y errorMessage = "Podrás reintentar el …") si el error es la espera del nodo
+    private fun applyRetryWait(nodeId: Int, code: Int, rawError: String?): Boolean {
+        val retryAt = quizRetryAtOf(code, rawError) ?: return false
+        quizWait = QuizWait(nodeId, retryAt)
+        errorMessage = quizRetryMessage(texts, retryAt)
+        return true
+    }
+
+    // true si el nodo sigue en su espera tras un intento fallido
+    fun isWaiting(nodeId: Int): Boolean = quizWait?.blocks(nodeId) == true
 
     init {
         session.onSignOut {
@@ -185,6 +200,7 @@ class QuizViewModel(session: SessionStore) : SessionAwareViewModel(session) {
             quizMessage = ""
             savedAttempts = emptyList()
             savedProjects = emptyList()
+            quizWait = null
         }
     }
 
@@ -240,9 +256,16 @@ class QuizViewModel(session: SessionStore) : SessionAwareViewModel(session) {
                 showQuiz(body, QuizDao(db).findProgress(body.id))
                 true
             } else {
-                errorMessage = when (response.code()) {
-                    503 -> text(R.string.quiz_error_ai)
-                    else -> messageFrom(response, text(R.string.quiz_error_generate_code, response.code()))
+                val raw = try {
+                    response.errorBody()?.string()
+                } catch (e: Exception) {
+                    null
+                }
+                if (!applyRetryWait(nodeId, response.code(), raw)) {
+                    errorMessage = when (response.code()) {
+                        503 -> text(R.string.quiz_error_ai)
+                        else -> messageFromBody(raw, text(R.string.quiz_error_generate_code, response.code()))
+                    }
                 }
                 false
             }
@@ -280,8 +303,11 @@ class QuizViewModel(session: SessionStore) : SessionAwareViewModel(session) {
             return
         }
         val sent = sendAttempt(context, QuizProgress(quiz.id, quiz.pathNodeId, answers, "Pending", null))
-        quizMessage = if (sent != null) ""
-        else errorMessage + "\n" + text(R.string.quiz_kept_will_resend)
+        quizMessage = when {
+            sent != null -> ""
+            isWaiting(quiz.pathNodeId) -> errorMessage // "Podrás reintentar el …"
+            else -> errorMessage + "\n" + text(R.string.quiz_kept_will_resend)
+        }
     }
 
     // When internet returns, the open quiz screen and the navigation's resend can both try to send the same
@@ -336,7 +362,14 @@ class QuizViewModel(session: SessionStore) : SessionAwareViewModel(session) {
                 body
             } else {
                 lastSendCode = response.code()
-                errorMessage = messageFrom(response, text(R.string.quiz_error_send_code, response.code()))
+                val raw = try {
+                    response.errorBody()?.string()
+                } catch (e: Exception) {
+                    null
+                }
+                if (!applyRetryWait(progress.nodeId, response.code(), raw)) {
+                    errorMessage = messageFromBody(raw, text(R.string.quiz_error_send_code, response.code()))
+                }
                 null
             }
         } catch (e: Exception) {
@@ -372,6 +405,7 @@ class QuizViewModel(session: SessionStore) : SessionAwareViewModel(session) {
         val sent = sendAttempt(context, QuizProgress(quiz.id, quiz.pathNodeId, answers, "Pending", null))
         quizMessage = when {
             sent != null -> ""
+            isWaiting(quiz.pathNodeId) -> errorMessage // "Podrás reintentar el …"
             quizWasRejected() -> errorMessage + "\n" + text(R.string.quiz_rejected_by_server)
             else -> errorMessage + "\n" + text(R.string.quiz_still_saved)
         }

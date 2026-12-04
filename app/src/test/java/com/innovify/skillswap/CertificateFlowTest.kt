@@ -26,7 +26,9 @@ class CertificateFlowTest {
         assertEquals("Pendiente", certificateStatusLabel(es, "Pending"))
         assertEquals("Sin verificar", certificateStatusLabel(es, "Unverified"))
         assertEquals("Sospechoso", certificateStatusLabel(es, "Suspicious"))
-        assertEquals("Verificado", certificateStatusLabel(es, "Verified"))
+        // R4: a verified certificate is shown as accepted
+        assertEquals("Aceptado", certificateStatusLabel(es, "Verified"))
+        assertEquals("En revisión por un Verificador", certificateStatusLabel(es, "UnderReview"))
         assertEquals("Rechazado", certificateStatusLabel(es, "Rejected"))
         assertEquals("—", certificateStatusLabel(es, null))
         assertEquals("Otro", certificateStatusLabel(es, "Otro"))
@@ -36,7 +38,7 @@ class CertificateFlowTest {
     fun certificateStatusIsShownInEnglishByDefault() {
         assertEquals("Pending", certificateStatusLabel(en, "Pending"))
         assertEquals("Unverified", certificateStatusLabel(en, "Unverified"))
-        assertEquals("Verified", certificateStatusLabel(en, "Verified"))
+        assertEquals("Accepted", certificateStatusLabel(en, "Verified"))
         assertEquals("Rejected", certificateStatusLabel(en, "Rejected"))
     }
 

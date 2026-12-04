@@ -5,14 +5,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.innovify.skillswap.R
 import com.innovify.skillswap.assessment.domain.AttachEvidenceRequest
-import com.innovify.skillswap.assessment.domain.CreateVerifierProfileRequest
+import com.innovify.skillswap.assessment.domain.ReportVerificationCaseRequest
+import com.innovify.skillswap.assessment.domain.reportFailureOf
+import com.innovify.skillswap.assessment.domain.ReportFailure
 import com.innovify.skillswap.assessment.domain.StudentReevaluation
 import com.innovify.skillswap.assessment.domain.VerificationCaseDetail
 import com.innovify.skillswap.assessment.infrastructure.assessmentApi
 import com.innovify.skillswap.shared.application.SessionAwareViewModel
 import com.innovify.skillswap.shared.application.SessionStore
 
-// assessment: the human verification case (status, evidence, appeal) and enabling the Student as a Verifier.
+// assessment: the human verification case (status, evidence, appeal). A Student is enabled as a Verifier only by
+// passing the final demonstration of a completed path (the backend does it), never from this app.
 class VerificationCaseViewModel(session: SessionStore) : SessionAwareViewModel(session) {
 
     // ------------------------------------------------- CASO DE VERIFICACIÓN (WF-08)
@@ -100,6 +103,35 @@ class VerificationCaseViewModel(session: SessionStore) : SessionAwareViewModel(s
         }
     }
 
+    // ------------------------------------------------- REPORTE DE UNA DECISIÓN (R3)
+    // Casos que el Estudiante ya reportó en esta sesión (o que el backend dijo que no se pueden reportar)
+    var reportedCaseIds: Set<Int> by mutableStateOf(emptySet())
+
+    // Reporta la decisión de un caso resuelto con su motivo. true si el backend abrió la disputa.
+    suspend fun reportDecision(caseId: Int, reason: String): Boolean {
+        if (!connectivity.isOnline) {
+            errorMessage = text(R.string.case_report_offline)
+            return false
+        }
+        return try {
+            val response = assessmentApi.reportVerificationCase(caseId, ReportVerificationCaseRequest.of(reason))
+            if (response.isSuccessful) {
+                reportedCaseIds = reportedCaseIds + caseId
+                true
+            } else {
+                val failure = reportFailureOf(response.code())
+                if (failure.hidesAction) reportedCaseIds = reportedCaseIds + caseId
+                val ours = reportFailureMessage(texts, failure, response.code())
+                // 403: the app's own wording; otherwise the backend explains it (e.g. "already reported")
+                errorMessage = if (failure == ReportFailure.NotYours) ours else messageFrom(response, ours)
+                false
+            }
+        } catch (e: Exception) {
+            errorMessage = text(R.string.error_server_unreachable)
+            false
+        }
+    }
+
     // ------------------------------------------------- REEVALUACIONES
     // Reevaluaciones que un Verificador senior ordenó sobre resultados del Estudiante (explican por qué un nodo
     // volvió a "Disponible"). Vacía sin internet o si el backend falla: el aviso simplemente no se muestra.
@@ -117,24 +149,6 @@ class VerificationCaseViewModel(session: SessionStore) : SessionAwareViewModel(s
             if (response.isSuccessful && body != null) body.filterNotNull() else emptyList()
         } catch (e: Exception) {
             emptyList()
-        }
-    }
-
-    // WF-10: habilitarse como Verificador de la habilidad de un nodo completado.
-    // Devuelve el texto que se le muestra al Estudiante (éxito o motivo del rechazo).
-    suspend fun enableAsVerifier(skillTag: String): String {
-        return try {
-            val response = assessmentApi.createVerifierProfile(
-                CreateVerifierProfileRequest(skillTag)
-            )
-            when {
-                response.isSuccessful -> text(R.string.verifier_enabled, skillTag)
-                response.code() == 409 -> text(R.string.verifier_already_enabled, skillTag)
-                response.code() == 403 -> messageFrom(response, text(R.string.verifier_complete_node_first))
-                else -> messageFrom(response, text(R.string.verifier_error_code, response.code()))
-            }
-        } catch (e: Exception) {
-            text(R.string.error_server_unreachable)
         }
     }
 }

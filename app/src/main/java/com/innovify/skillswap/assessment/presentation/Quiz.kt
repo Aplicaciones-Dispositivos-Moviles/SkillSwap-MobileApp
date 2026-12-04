@@ -68,6 +68,10 @@ import com.innovify.skillswap.shared.presentation.theme.WarningContainer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.innovify.skillswap.assessment.domain.QuizWait
+import java.time.Instant
+import java.time.ZoneId
+import com.innovify.skillswap.assessment.application.quizRetryMessage
 
 /** Page the quiz opens on: the first unanswered question, or the last one when every question is answered. */
 fun initialQuizPage(answers: List<Int>): Int {
@@ -254,7 +258,7 @@ fun Quiz(
         }
         if (!ready || quiz == null) {
             Text(
-                text = quizUnavailableMessage(rememberTexts(), viewModel.connectivity.isOnline),
+                text = quizUnavailableMessage(rememberTexts(), viewModel.connectivity.isOnline, viewModel.quizWait, node?.id),
                 style = MaterialTheme.typography.bodyLarge
             )
             return@FlowScaffold
@@ -419,5 +423,15 @@ private fun OptionCard(letter: String, text: String, selected: Boolean, enabled:
 }
 
 // Why the quiz could not be opened: without internet a new quiz cannot be generated, so say that plainly.
-fun quizUnavailableMessage(texts: Texts, isOnline: Boolean): String =
-    texts.get(if (isOnline) R.string.quiz_unavailable_online else R.string.quiz_unavailable_offline)
+// R7: while the node is in its wait after a failed attempt, say when the Student can try again.
+fun quizUnavailableMessage(
+    texts: Texts,
+    isOnline: Boolean,
+    wait: QuizWait? = null,
+    nodeId: Int? = null,
+    now: Instant = Instant.now(),
+    zone: ZoneId = ZoneId.systemDefault()
+): String = when {
+    wait != null && nodeId != null && wait.blocks(nodeId, now) -> quizRetryMessage(texts, wait.retryAt, zone)
+    else -> texts.get(if (isOnline) R.string.quiz_unavailable_online else R.string.quiz_unavailable_offline)
+}
