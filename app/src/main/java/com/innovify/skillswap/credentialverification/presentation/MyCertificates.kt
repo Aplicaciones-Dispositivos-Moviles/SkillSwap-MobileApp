@@ -54,6 +54,7 @@ import com.innovify.skillswap.credentialverification.domain.Certificate
 import com.innovify.skillswap.credentialverification.domain.CertificateFilter
 import com.innovify.skillswap.credentialverification.domain.CertificateStage
 import com.innovify.skillswap.credentialverification.domain.filterBy
+import com.innovify.skillswap.credentialverification.domain.isInVerifierReview
 import com.innovify.skillswap.credentialverification.domain.stage
 import com.innovify.skillswap.learningpath.application.LearningPathViewModel
 import com.innovify.skillswap.learningpath.application.knownNodes
@@ -248,6 +249,7 @@ internal fun certificateNote(texts: Texts, certificate: Certificate, linkedNode:
             ?: texts.get(R.string.certificate_note_not_linked)
     CertificateStage.InProgress -> when {
         certificate.holderNameMismatch -> texts.get(R.string.certificate_note_name_mismatch)
+        certificate.isInVerifierReview(linked = linkedNode != null) -> texts.get(R.string.certificate_note_in_verifier_review)
         certificate.status == "Suspicious" || certificate.riskLevel == "Review" || certificate.riskLevel == "HighRisk" ->
             texts.get(R.string.certificate_note_verifier_reviewing)
         else -> texts.get(R.string.certificate_note_reviewing)
@@ -259,6 +261,16 @@ internal fun certificateNote(texts: Texts, certificate: Certificate, linkedNode:
         else -> texts.get(R.string.certificate_note_rejected)
     }
 }
+
+// Pill of the card: accepted, in review by a Verifier (medium risk), in progress or rejected.
+internal fun certificatePillLabel(texts: Texts, certificate: Certificate, linkedNode: PathNode?): String =
+    when (certificate.stage()) {
+        CertificateStage.Validated -> texts.get(R.string.certificate_stage_validated)
+        CertificateStage.InProgress ->
+            if (certificate.isInVerifierReview(linked = linkedNode != null)) texts.get(R.string.certificate_stage_in_review)
+            else texts.get(R.string.certificate_stage_in_progress)
+        CertificateStage.Rejected -> texts.get(R.string.certificate_status_rejected)
+    }
 
 @Composable
 private fun CertificateCard(certificate: Certificate, linkedNode: PathNode?, onUploadAgain: () -> Unit) {
@@ -289,13 +301,11 @@ private fun CertificateCard(certificate: Certificate, linkedNode: PathNode?, onU
                         modifier = Modifier.weight(1f)
                     )
                     Spacer(Modifier.width(8.dp))
+                    val pill = certificatePillLabel(texts, certificate, linkedNode)
                     when (stage) {
-                        CertificateStage.Validated ->
-                            StatePill(stringResource(R.string.certificate_stage_validated), tint, container, Icons.Filled.CheckCircle)
-                        CertificateStage.InProgress ->
-                            StatePill(stringResource(R.string.certificate_stage_in_progress), tint, container, Icons.Filled.Refresh)
-                        CertificateStage.Rejected ->
-                            StatePill(stringResource(R.string.certificate_status_rejected), tint, container, Icons.Filled.Close)
+                        CertificateStage.Validated -> StatePill(pill, tint, container, Icons.Filled.CheckCircle)
+                        CertificateStage.InProgress -> StatePill(pill, tint, container, Icons.Filled.Refresh)
+                        CertificateStage.Rejected -> StatePill(pill, tint, container, Icons.Filled.Close)
                     }
                 }
                 if (subtitle.isNotEmpty()) {

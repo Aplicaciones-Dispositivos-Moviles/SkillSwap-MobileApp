@@ -1,7 +1,10 @@
 package com.innovify.skillswap.credentialverification.presentation
 
 import com.innovify.skillswap.R
+import com.innovify.skillswap.credentialverification.domain.Certificate
 import com.innovify.skillswap.credentialverification.domain.CertificateField
+import com.innovify.skillswap.credentialverification.domain.CertificateLink
+import com.innovify.skillswap.credentialverification.domain.isInVerifierReview
 import com.innovify.skillswap.shared.application.Texts
 import com.innovify.skillswap.shared.presentation.design.StepStatus
 
@@ -15,8 +18,20 @@ fun certificateStatusLabel(texts: Texts, status: String?): String = when (status
     "Unverified" -> texts.get(R.string.certificate_status_unverified)
     "Suspicious" -> texts.get(R.string.certificate_status_suspicious)
     "Verified" -> texts.get(R.string.certificate_status_verified)
+    "InReview", "UnderReview" -> texts.get(R.string.certificate_status_in_review)
     "Rejected" -> texts.get(R.string.certificate_status_rejected)
     else -> status
+}
+
+/**
+ * R4: what happens after linking the certificate to a node. Medium risk opens a case for a Verifier of the skill;
+ * low risk is accepted and completes the node. null when there is nothing extra to say.
+ */
+fun certificateLinkNote(texts: Texts, certificate: Certificate?, link: CertificateLink?): String? = when {
+    certificate == null || link == null -> null
+    certificate.isInVerifierReview(linked = true) -> texts.get(R.string.certificate_result_verifier_review)
+    link.node?.status == "Completed" -> texts.get(R.string.certificate_result_node_completed)
+    else -> null
 }
 
 /** Document risk level ("LowRisk" | "Review" | "HighRisk"). */

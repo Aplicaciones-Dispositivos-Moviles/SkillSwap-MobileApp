@@ -3,11 +3,19 @@ package com.innovify.skillswap
 import com.innovify.skillswap.credentialverification.domain.Certificate
 import com.innovify.skillswap.credentialverification.domain.CertificateFilter
 import com.innovify.skillswap.credentialverification.domain.CertificateStage
+import com.innovify.skillswap.credentialverification.domain.CertificateLink
 import com.innovify.skillswap.credentialverification.domain.filterBy
+import com.innovify.skillswap.credentialverification.domain.isInVerifierReview
+import com.innovify.skillswap.credentialverification.presentation.certificateLinkNote
+import com.innovify.skillswap.credentialverification.presentation.certificatePillLabel
+import com.innovify.skillswap.learningpath.domain.PathNode
 import com.innovify.skillswap.credentialverification.domain.stage
 import com.innovify.skillswap.credentialverification.presentation.certificateNote
 import com.innovify.skillswap.shared.presentation.design.shortDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.ZoneOffset
 
@@ -69,5 +77,59 @@ class MyCertificatesTest {
         assertEquals("Rechazado: el nombre del certificado no coincide con tu cuenta", certificateNote(es, mismatch, null))
         assertEquals("No pudimos validarlo", certificateNote(es, certificate(3, "Rejected").copy(resolutionNotes = " "), null))
         assertEquals("We couldn't validate it", certificateNote(ResourceTexts.english, certificate(3, "Rejected"), null))
+    }
+
+    private val node = PathNode(
+        id = 3, skillTag = "java", skillName = "Java", order = 2, status = "Available",
+        prerequisiteSkillTags = null, linkedCertificateId = 9, assessmentBlueprintId = null, completedByCertificate = false
+    )
+
+    @Test
+    fun aVerifiedCertificateIsShownAsAccepted() {
+        assertEquals("Aceptado", certificatePillLabel(ResourceTexts.spanish, certificate(1, "Verified"), node))
+        assertEquals("Accepted", certificatePillLabel(ResourceTexts.english, certificate(1, "Verified"), node))
+        assertEquals("Vinculado al nodo 2 · Java", certificateNote(ResourceTexts.spanish, certificate(1, "Verified"), node))
+    }
+
+    @Test
+    fun aLinkedMediumRiskCertificateIsInReviewByAVerifier() {
+        val medium = certificate(2, "Pending").copy(riskLevel = "Review")
+        assertTrue(medium.isInVerifierReview(linked = true))
+        assertFalse(medium.isInVerifierReview(linked = false))
+        assertFalse(certificate(3, "Verified").copy(riskLevel = "Review").isInVerifierReview(linked = true))
+        assertFalse(certificate(4, "Pending").copy(riskLevel = "LowRisk").isInVerifierReview(linked = true))
+        // High risk is a senior dispute, not a common Verifier case
+        assertFalse(certificate(5, "Suspicious").copy(riskLevel = "HighRisk").isInVerifierReview(linked = true))
+
+        val es = ResourceTexts.spanish
+        assertEquals("En revisión", certificatePillLabel(es, medium, node))
+        assertEquals("En revisión por un Verificador", certificateNote(es, medium, node))
+        assertEquals("In review by a Verifier", certificateNote(ResourceTexts.english, medium, node))
+        // Still in the "In progress" filter
+        assertEquals(CertificateStage.InProgress, medium.stage())
+    }
+
+    @Test
+    fun otherPendingCertificatesKeepTheirMessages() {
+        val es = ResourceTexts.spanish
+        assertEquals("En proceso", certificatePillLabel(es, certificate(6, "Pending"), null))
+        assertEquals("Revisando el certificado", certificateNote(es, certificate(6, "Pending"), null))
+        assertEquals("Un Verificador está revisando el documento", certificateNote(es, certificate(7, "Suspicious"), null))
+        assertEquals("Rechazado", certificatePillLabel(es, certificate(8, "Rejected"), null))
+    }
+
+    @Test
+    fun linkResultSaysWhatHappensNextByRisk() {
+        val es = ResourceTexts.spanish
+        fun link(nodeStatus: String) = CertificateLink(3, 9, 0.8, 0.7, false, node.copy(status = nodeStatus))
+        assertEquals(
+            "Un Verificador de esta habilidad revisará tu certificado. Te avisaremos cuando decida.",
+            certificateLinkNote(es, certificate(9, "Pending").copy(riskLevel = "Review"), link("Available"))
+        )
+        assertEquals(
+            "Tu certificado fue aceptado y el nodo quedó completado.",
+            certificateLinkNote(es, certificate(9, "Verified").copy(riskLevel = "LowRisk"), link("Completed"))
+        )
+        assertNull(certificateLinkNote(es, certificate(9, "Verified").copy(riskLevel = "LowRisk"), link("Available")))
     }
 }

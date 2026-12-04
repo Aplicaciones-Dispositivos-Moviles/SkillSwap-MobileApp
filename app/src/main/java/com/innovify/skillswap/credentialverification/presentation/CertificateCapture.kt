@@ -250,8 +250,11 @@ fun CertificateCapture(
                 linkedNow = ok
                 if (ok) {
                     val link = viewModel.certificateLink
+                    // R4: riesgo medio -> lo revisa un Verificador; riesgo bajo -> aceptado y nodo completado
+                    val next = certificateLinkNote(texts, cert, link)
+                        ?: if (link?.assessmentEnabled == true) texts.get(R.string.certificate_result_quiz_ready) else null
                     summary + "\n\n" + texts.get(R.string.certificate_result_covers, link?.affinity ?: 0.0) +
-                        if (link?.assessmentEnabled == true) "\n" + texts.get(R.string.certificate_result_quiz_ready) else ""
+                        (next?.let { "\n" + it } ?: "")
                 } else {
                     summary + "\n\n" + viewModel.errorMessage
                 }

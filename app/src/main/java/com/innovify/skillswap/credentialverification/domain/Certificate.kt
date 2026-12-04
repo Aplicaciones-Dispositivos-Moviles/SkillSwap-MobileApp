@@ -4,7 +4,8 @@ import com.innovify.skillswap.learningpath.domain.PathNode
 
 // CertificateResource del backend (solo los campos que usa la app).
 // status: "Pending" | "Unverified" | "Suspicious" | "Verified" | "Rejected"
-// riskLevel: "LowRisk" | "Review" | "HighRisk"
+// riskLevel: "LowRisk" (< 20, se acepta solo) | "Review" (20-49, lo revisa un Verificador de la habilidad al
+// vincularlo a un nodo) | "HighRisk" (>= 50, disputa con un Verificador senior)
 data class Certificate(
     var id: Int,
     var ownerId: Int,
@@ -32,6 +33,14 @@ fun Certificate.stage(): CertificateStage = when (status) {
     "Rejected" -> CertificateStage.Rejected
     else -> CertificateStage.InProgress
 }
+
+// R4: a medium-risk certificate linked to a node is reviewed by a common Verifier of that skill, as a case.
+// "InReview"/"UnderReview" are accepted too in case the backend names that state explicitly.
+fun Certificate.isInVerifierReview(linked: Boolean): Boolean =
+    stage() == CertificateStage.InProgress &&
+        (status in VERIFIER_REVIEW_STATUSES || (riskLevel == "Review" && linked && status != "Suspicious"))
+
+private val VERIFIER_REVIEW_STATUSES = setOf("InReview", "UnderReview")
 
 // Filter chips of "Mis certificados" (null stage = every certificate).
 enum class CertificateFilter(val stage: CertificateStage?) {
