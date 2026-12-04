@@ -1,6 +1,7 @@
 package com.innovify.skillswap.shared.application
 
 import android.content.Context
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import com.google.gson.Gson
 import com.innovify.skillswap.shared.domain.ApiError
@@ -23,6 +24,11 @@ abstract class SessionAwareViewModel(protected val session: SessionStore) : View
         }
 
     protected fun db(context: Context): SkillSwapDbHelper = session.db(context)
+
+    // Message in the phone's language (res/values or res/values-b+es+419).
+    protected fun text(@StringRes id: Int, vararg args: Any): String = session.texts.get(id, *args)
+
+    protected val texts: Texts get() = session.texts
 
     // Texto del error del backend (ProblemDetail.detail) o uno por defecto.
     protected fun messageFrom(response: Response<*>, fallback: String): String {

@@ -14,8 +14,8 @@ android {
         applicationId = "com.innovify.skillswap"
         minSdk = 29
         targetSdk = 37
-        versionCode = 5
-        versionName = "1.5"
+        versionCode = 6
+        versionName = "1.6"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -34,6 +34,11 @@ android {
     }
     buildFeatures {
         compose = true
+    }
+    // en-US (res/values, default) and es-419 (res/values-b+es+419). The generated locale config lets the
+    // Student pick the app language in the Android 13+ settings.
+    androidResources {
+        generateLocaleConfig = true
     }
 }
 

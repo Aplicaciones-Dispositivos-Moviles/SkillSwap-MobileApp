@@ -3,6 +3,7 @@ package com.innovify.skillswap.iam.application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.innovify.skillswap.R
 import com.innovify.skillswap.iam.domain.UpdateInterestsRequest
 import com.innovify.skillswap.iam.infrastructure.iamApi
 import com.innovify.skillswap.shared.application.SessionAwareViewModel
@@ -23,7 +24,7 @@ class InterestsViewModel(session: SessionStore) : SessionAwareViewModel(session)
     // Lee los intereses guardados del usuario. true si llegaron.
     suspend fun loadInterests(): Boolean {
         if (!connectivity.isOnline) {
-            errorMessage = "Necesitas internet para ver tus intereses"
+            errorMessage = text(R.string.interests_error_load_offline)
             return false
         }
         return try {
@@ -33,11 +34,11 @@ class InterestsViewModel(session: SessionStore) : SessionAwareViewModel(session)
                 interests = body.interests ?: emptyList()
                 true
             } else {
-                errorMessage = messageFrom(response, "No se pudieron cargar tus intereses (${response.code()})")
+                errorMessage = messageFrom(response, text(R.string.interests_error_load_code, response.code()))
                 false
             }
         } catch (e: Exception) {
-            errorMessage = "No se pudo conectar con el servidor"
+            errorMessage = text(R.string.error_server_unreachable)
             false
         }
     }
@@ -46,11 +47,11 @@ class InterestsViewModel(session: SessionStore) : SessionAwareViewModel(session)
     suspend fun saveInterests(topics: List<String>, description: String): Boolean {
         val userId = session.user?.id
         if (userId == null) {
-            errorMessage = "Inicia sesión para guardar tus intereses"
+            errorMessage = text(R.string.interests_error_signed_out)
             return false
         }
         if (!connectivity.isOnline) {
-            errorMessage = "Necesitas internet para guardar tus intereses"
+            errorMessage = text(R.string.interests_error_save_offline)
             return false
         }
         return try {
@@ -62,13 +63,13 @@ class InterestsViewModel(session: SessionStore) : SessionAwareViewModel(session)
                 true
             } else {
                 errorMessage = when (response.code()) {
-                    403 -> "No puedes cambiar los intereses de otra cuenta"
-                    else -> messageFrom(response, "No se pudieron guardar tus intereses (${response.code()})")
+                    403 -> text(R.string.interests_error_not_yours)
+                    else -> messageFrom(response, text(R.string.interests_error_save_code, response.code()))
                 }
                 false
             }
         } catch (e: Exception) {
-            errorMessage = "No se pudo conectar con el servidor"
+            errorMessage = text(R.string.error_server_unreachable)
             false
         }
     }

@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -36,6 +37,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
+import com.innovify.skillswap.R
 import com.innovify.skillswap.assessment.application.QuizViewModel
 import com.innovify.skillswap.assessment.application.VerificationCaseViewModel
 import com.innovify.skillswap.assessment.domain.latestReevaluationFor
@@ -125,7 +127,8 @@ fun NodeDetail(
     FlowScaffold(
         topBar = {
             FlowTopBar(
-                title = if (node != null && total > 0) "Nodo ${node.order} de $total" else "Nodo",
+                title = if (node != null && total > 0) stringResource(R.string.node_title_of, node.order, total)
+                else stringResource(R.string.node_title),
                 onBack = { nav.popBackStack() }
             )
         },
@@ -134,13 +137,13 @@ fun NodeDetail(
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     // T55: el proyecto también espera al certificado vinculado
                     SecondaryActionButton(
-                        text = "Proyecto",
+                        text = stringResource(R.string.node_project),
                         onClick = { nav.navigate("Project") },
                         modifier = Modifier.weight(1f)
                     )
                     // T50: el quiz aparece solo cuando el certificado ya quedó vinculado al nodo
                     PrimaryActionButton(
-                        text = "Rendir quiz",
+                        text = stringResource(R.string.node_take_quiz),
                         onClick = { nav.navigate("Quiz") },
                         modifier = Modifier.weight(1f)
                     )
@@ -151,14 +154,14 @@ fun NodeDetail(
         OfflineBanner(viewModel.connectivity, viewModel.showingCache)
 
         if (node == null) {
-            Text(text = "Selecciona un nodo desde la ruta.", style = MaterialTheme.typography.bodyLarge)
+            Text(text = stringResource(R.string.node_select), style = MaterialTheme.typography.bodyLarge)
             return@FlowScaffold
         }
 
         when (node.status) {
-            "Completed" -> FlowChip("Completado", Success, SuccessContainer, Icons.Filled.CheckCircle)
-            "Available" -> FlowChip("Disponible", Success, SuccessContainer, FlowIcons.Verified)
-            else -> FlowChip("Bloqueado", TextSecondary, NeutralSurface, Icons.Filled.Lock)
+            "Completed" -> FlowChip(stringResource(R.string.common_completed), Success, SuccessContainer, Icons.Filled.CheckCircle)
+            "Available" -> FlowChip(stringResource(R.string.path_node_available), Success, SuccessContainer, FlowIcons.Verified)
+            else -> FlowChip(stringResource(R.string.common_locked), TextSecondary, NeutralSurface, Icons.Filled.Lock)
         }
         Text(
             text = node.skillName,
@@ -167,7 +170,7 @@ fun NodeDetail(
             modifier = Modifier.padding(top = 12.dp)
         )
         Text(
-            text = "Habilidad: ${node.skillTag}",
+            text = stringResource(R.string.node_skill, node.skillTag),
             style = MaterialTheme.typography.bodyLarge,
             color = TextSecondary,
             modifier = Modifier.padding(top = 4.dp)
@@ -183,10 +186,10 @@ fun NodeDetail(
         // Cómo completar este nodo: los pasos se marcan según el avance real
         val certificateDone = node.linkedCertificateId != null || node.completedByCertificate
         val nodeDone = node.status == "Completed"
-        SectionHeader(title = "Cómo completar este nodo", modifier = Modifier.padding(top = 8.dp))
-        CompletionStep(1, "Sube tu certificado", certificateDone, current = !certificateDone && !nodeDone)
-        CompletionStep(2, "La IA confirma que cubre esta habilidad", certificateDone, current = false)
-        CompletionStep(3, "Rinde el quiz o entrega el proyecto", nodeDone, current = certificateDone && !nodeDone)
+        SectionHeader(title = stringResource(R.string.node_how_to), modifier = Modifier.padding(top = 8.dp))
+        CompletionStep(1, stringResource(R.string.node_step_upload), certificateDone, current = !certificateDone && !nodeDone)
+        CompletionStep(2, stringResource(R.string.node_step_ai), certificateDone, current = false)
+        CompletionStep(3, stringResource(R.string.node_step_assess), nodeDone, current = certificateDone && !nodeDone)
 
         // Datos del nodo: requisitos, certificado vinculado y copia guardada en el teléfono
         val local = certificateViewModel.localCertificate
@@ -197,50 +200,59 @@ fun NodeDetail(
                 .padding(top = 8.dp)
         ) {
             NodeFact(
-                "Requisitos: " + (node.prerequisiteSkillTags?.joinToString(", ")?.ifBlank { null } ?: "ninguno")
+                stringResource(
+                    R.string.node_requirements,
+                    node.prerequisiteSkillTags?.joinToString(", ")?.ifBlank { null } ?: stringResource(R.string.node_requirements_none)
+                )
             )
-            NodeFact("Certificado: " + (node.linkedCertificateId?.let { "#$it" } ?: "sin certificado"))
+            NodeFact(
+                stringResource(
+                    R.string.node_certificate,
+                    node.linkedCertificateId?.let { "#$it" } ?: stringResource(R.string.node_certificate_none)
+                )
+            )
             if (local != null && local.nodeId == node.id) {
                 NodeFact(
-                    "Copia en el teléfono: " + File(local.filePath).name +
-                        if (local.status == "Pending") " (pendiente de envío)" else " (enviado)"
+                    stringResource(
+                        if (local.status == "Pending") R.string.node_local_copy_pending else R.string.node_local_copy_sent,
+                        File(local.filePath).name
+                    )
                 )
             }
         }
 
         // T44: solo un nodo disponible y sin certificado puede recibir uno
         if (node.status == "Available" && node.linkedCertificateId == null && !pathPaused) {
-            SectionHeader(title = "Agrega tu certificado", modifier = Modifier.padding(top = 8.dp))
+            SectionHeader(title = stringResource(R.string.node_add_certificate), modifier = Modifier.padding(top = 8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 ActionTile(
                     icon = FlowIcons.Camera,
-                    title = "Tomar foto",
-                    subtitle = "Certificado impreso o en otra pantalla",
+                    title = stringResource(R.string.certificate_take_photo),
+                    subtitle = stringResource(R.string.certificate_take_photo_hint),
                     onClick = { openCertificate(CERTIFICATE_SOURCE_CAMERA) },
                     modifier = Modifier.weight(1f)
                 )
                 ActionTile(
                     icon = FlowIcons.Upload,
-                    title = "Subir archivo",
-                    subtitle = "PDF, JPG o PNG",
+                    title = stringResource(R.string.certificate_upload_file),
+                    subtitle = stringResource(R.string.certificate_upload_file_hint),
                     onClick = { openCertificate(CERTIFICATE_SOURCE_FILE) },
                     modifier = Modifier.weight(1f)
                 )
             }
             InfoCard(
                 icon = FlowIcons.Verified,
-                title = "Certificados aceptados",
-                body = "Coursera, edX, DataCamp, Platzi o constancias universitarias que cubran ${node.skillName}.",
+                title = stringResource(R.string.certificate_accepted_title),
+                body = stringResource(R.string.certificate_accepted_body, node.skillName),
                 modifier = Modifier.padding(top = 12.dp)
             )
-            PrivacyNote("El texto se lee en tu dispositivo con ML Kit. Tu certificado no se muestra a otros estudiantes.")
+            PrivacyNote(stringResource(R.string.certificate_privacy_note))
         }
 
         if (node.status == "Available" && !evaluationEnabled) {
             InfoCard(
                 icon = Icons.Filled.Info,
-                body = if (pathPaused) "Esta ruta está pausada. Reanúdala para continuar."
-                else "Sube tu certificado para habilitar el quiz y el proyecto de este nodo.",
+                body = stringResource(if (pathPaused) R.string.node_paused_info else R.string.node_upload_to_enable),
                 tint = if (pathPaused) Warning else SkillBlueDark,
                 container = if (pathPaused) WarningContainer else NeutralSurface,
                 modifier = Modifier.padding(top = 16.dp)
@@ -253,7 +265,7 @@ fun NodeDetail(
         ) {
             if (hasQuizResult) {
                 SecondaryActionButton(
-                    text = "Ver último resultado del quiz",
+                    text = stringResource(R.string.node_last_quiz_result),
                     onClick = {
                         viewModel.viewModelScope.launch(Dispatchers.IO) {
                             val ok = quizViewModel.openLastResult(context, node.id)
@@ -269,11 +281,13 @@ fun NodeDetail(
             // WF-10: con el nodo completado el Estudiante puede habilitarse como Verificador de esa habilidad
             if (node.status == "Completed") {
                 SecondaryActionButton(
-                    text = when {
-                        enabling -> "Habilitando…"
-                        !viewModel.connectivity.isOnline -> "Necesitas internet para habilitarte"
-                        else -> "Habilitarme como Verificador"
-                    },
+                    text = stringResource(
+                        when {
+                            enabling -> R.string.node_enabling
+                            !viewModel.connectivity.isOnline -> R.string.node_enable_offline
+                            else -> R.string.node_enable_verifier
+                        }
+                    ),
                     enabled = !enabling && viewModel.connectivity.isOnline,
                     icon = FlowIcons.Verified,
                     onClick = {
@@ -318,7 +332,7 @@ private fun CompletionStep(number: Int, text: String, done: Boolean, current: Bo
             if (done) {
                 Icon(
                     imageVector = Icons.Filled.Check,
-                    contentDescription = "Hecho",
+                    contentDescription = stringResource(R.string.step_done),
                     tint = Color.White,
                     modifier = Modifier.size(14.dp)
                 )
@@ -331,10 +345,11 @@ private fun CompletionStep(number: Int, text: String, done: Boolean, current: Bo
                 )
             }
         }
+        val here = stringResource(R.string.node_you_are_here)
         Text(
             text = buildAnnotatedString {
                 if (current) withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(text) } else append(text)
-                if (current) withStyle(SpanStyle(color = SkillBlue, fontWeight = FontWeight.Medium)) { append(" · Estás aquí") }
+                if (current) withStyle(SpanStyle(color = SkillBlue, fontWeight = FontWeight.Medium)) { append(" · $here") }
             },
             style = MaterialTheme.typography.bodyLarge,
             color = if (done || current) TextPrimary else TextSecondary

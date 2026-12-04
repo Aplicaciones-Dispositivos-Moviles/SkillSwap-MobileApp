@@ -41,10 +41,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
+import com.innovify.skillswap.R
+import com.innovify.skillswap.shared.application.Texts
+import com.innovify.skillswap.shared.presentation.components.rememberTexts
 import com.innovify.skillswap.credentialverification.application.CertificateViewModel
 import com.innovify.skillswap.credentialverification.domain.Certificate
 import com.innovify.skillswap.credentialverification.domain.CertificateFilter
@@ -134,7 +138,7 @@ fun MyCertificates(
                 containerColor = SkillBlueDark,
                 contentColor = Color.White,
                 icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                text = { Text("Subir certificado") }
+                text = { Text(stringResource(R.string.certificates_upload)) }
             )
         }
     ) { inner ->
@@ -150,7 +154,7 @@ fun MyCertificates(
             ) {
                 item {
                     OfflineBanner(viewModel.connectivity, false)
-                    ScreenTitle("Mis certificados")
+                    ScreenTitle(stringResource(R.string.certificates_title))
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
@@ -160,7 +164,7 @@ fun MyCertificates(
                             FilterChip(
                                 selected = selected,
                                 onClick = { filter = option },
-                                label = { Text(filterLabel(option)) },
+                                label = { Text(stringResource(filterLabel(option))) },
                                 leadingIcon = if (selected) {
                                     { Icon(Icons.Filled.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp)) }
                                 } else null,
@@ -175,15 +179,17 @@ fun MyCertificates(
                 }
 
                 when {
-                    loading -> item { LoadingBlock("Cargando tus certificados…") }
+                    loading -> item { LoadingBlock(stringResource(R.string.certificates_loading)) }
 
                     error != null && certificates.isEmpty() -> item {
                         MessageBlock(
                             icon = Icons.Filled.Warning,
-                            title = "No pudimos cargar tus certificados",
+                            title = stringResource(R.string.certificates_load_failed),
                             body = error ?: "",
                             tint = Error,
-                            actionLabel = if (viewModel.connectivity.isOnline) "Reintentar" else "Necesitas internet",
+                            actionLabel = stringResource(
+                                if (viewModel.connectivity.isOnline) R.string.common_retry else R.string.common_needs_internet
+                            ),
                             actionEnabled = viewModel.connectivity.isOnline,
                             onAction = { loading = true; load(pull = false) }
                         )
@@ -192,16 +198,16 @@ fun MyCertificates(
                     certificates.isEmpty() -> item {
                         MessageBlock(
                             icon = Icons.Filled.Star,
-                            title = "Aún no tienes certificados",
-                            body = "Sube el certificado de un curso desde el nodo de tu ruta que valida.",
-                            actionLabel = "Subir certificado",
+                            title = stringResource(R.string.certificates_empty_title),
+                            body = stringResource(R.string.certificates_empty_body),
+                            actionLabel = stringResource(R.string.certificates_upload),
                             onAction = { uploadForNextNode() }
                         )
                     }
 
                     visible.isEmpty() -> item {
                         Text(
-                            emptyFilterText(filter),
+                            stringResource(emptyFilterText(filter)),
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextSecondary,
                             modifier = Modifier.padding(vertical = 24.dp)
@@ -221,39 +227,42 @@ fun MyCertificates(
     }
 }
 
-private fun filterLabel(filter: CertificateFilter): String = when (filter) {
-    CertificateFilter.All -> "Todos"
-    CertificateFilter.Validated -> "Validados"
-    CertificateFilter.InProgress -> "En proceso"
-    CertificateFilter.Rejected -> "Rechazados"
+private fun filterLabel(filter: CertificateFilter): Int = when (filter) {
+    CertificateFilter.All -> R.string.certificates_filter_all
+    CertificateFilter.Validated -> R.string.certificates_filter_validated
+    CertificateFilter.InProgress -> R.string.certificates_filter_in_progress
+    CertificateFilter.Rejected -> R.string.certificates_filter_rejected
 }
 
-private fun emptyFilterText(filter: CertificateFilter): String = when (filter) {
-    CertificateFilter.Validated -> "Todavía no tienes certificados validados."
-    CertificateFilter.InProgress -> "No tienes certificados en proceso."
-    CertificateFilter.Rejected -> "No tienes certificados rechazados."
-    CertificateFilter.All -> "Aún no tienes certificados."
+private fun emptyFilterText(filter: CertificateFilter): Int = when (filter) {
+    CertificateFilter.Validated -> R.string.certificates_none_validated
+    CertificateFilter.InProgress -> R.string.certificates_none_in_progress
+    CertificateFilter.Rejected -> R.string.certificates_none_rejected
+    CertificateFilter.All -> R.string.certificates_empty_title
 }
 
 // Line under the institution: which node it validates, or why it is still waiting / was rejected.
-internal fun certificateNote(certificate: Certificate, linkedNode: PathNode?): String = when (certificate.stage()) {
+internal fun certificateNote(texts: Texts, certificate: Certificate, linkedNode: PathNode?): String = when (certificate.stage()) {
     CertificateStage.Validated ->
-        linkedNode?.let { "Vinculado al nodo ${it.order} · ${it.skillName}" } ?: "Validado · aún no está vinculado a un nodo"
+        linkedNode?.let { texts.get(R.string.certificate_note_linked, it.order, it.skillName) }
+            ?: texts.get(R.string.certificate_note_not_linked)
     CertificateStage.InProgress -> when {
-        certificate.holderNameMismatch -> "El nombre del certificado no coincide con tu cuenta"
+        certificate.holderNameMismatch -> texts.get(R.string.certificate_note_name_mismatch)
         certificate.status == "Suspicious" || certificate.riskLevel == "Review" || certificate.riskLevel == "HighRisk" ->
-            "Un Verificador está revisando el documento"
-        else -> "Revisando el certificado"
+            texts.get(R.string.certificate_note_verifier_reviewing)
+        else -> texts.get(R.string.certificate_note_reviewing)
     }
     CertificateStage.Rejected -> when {
-        !certificate.resolutionNotes.isNullOrBlank() -> "Rechazado: ${certificate.resolutionNotes!!.trim()}"
-        certificate.holderNameMismatch -> "Rechazado: el nombre del certificado no coincide con tu cuenta"
-        else -> "No pudimos validarlo"
+        !certificate.resolutionNotes.isNullOrBlank() ->
+            texts.get(R.string.certificate_note_rejected_reason, certificate.resolutionNotes!!.trim())
+        certificate.holderNameMismatch -> texts.get(R.string.certificate_note_rejected_name)
+        else -> texts.get(R.string.certificate_note_rejected)
     }
 }
 
 @Composable
 private fun CertificateCard(certificate: Certificate, linkedNode: PathNode?, onUploadAgain: () -> Unit) {
+    val texts = rememberTexts()
     val stage = certificate.stage()
     val (tint, container) = when (stage) {
         CertificateStage.Validated -> Success to SuccessContainer
@@ -262,7 +271,7 @@ private fun CertificateCard(certificate: Certificate, linkedNode: PathNode?, onU
     }
     val subtitle = listOfNotNull(
         certificate.institutionName?.ifBlank { null },
-        shortDate(certificate.issueDate, withYear = true)
+        shortDate(texts, certificate.issueDate, withYear = true)
     ).joinToString(" · ")
 
     OutlinedSurface(borderColor = if (stage == CertificateStage.Rejected) ErrorContainer else CardBorder) {
@@ -272,7 +281,7 @@ private fun CertificateCard(certificate: Certificate, linkedNode: PathNode?, onU
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        certificate.courseName?.ifBlank { null } ?: "Certificado",
+                        certificate.courseName?.ifBlank { null } ?: stringResource(R.string.certificate_default_name),
                         style = MaterialTheme.typography.titleSmall,
                         color = TextPrimary,
                         maxLines = 1,
@@ -281,9 +290,12 @@ private fun CertificateCard(certificate: Certificate, linkedNode: PathNode?, onU
                     )
                     Spacer(Modifier.width(8.dp))
                     when (stage) {
-                        CertificateStage.Validated -> StatePill("Validado", tint, container, Icons.Filled.CheckCircle)
-                        CertificateStage.InProgress -> StatePill("En proceso", tint, container, Icons.Filled.Refresh)
-                        CertificateStage.Rejected -> StatePill("Rechazado", tint, container, Icons.Filled.Close)
+                        CertificateStage.Validated ->
+                            StatePill(stringResource(R.string.certificate_stage_validated), tint, container, Icons.Filled.CheckCircle)
+                        CertificateStage.InProgress ->
+                            StatePill(stringResource(R.string.certificate_stage_in_progress), tint, container, Icons.Filled.Refresh)
+                        CertificateStage.Rejected ->
+                            StatePill(stringResource(R.string.certificate_status_rejected), tint, container, Icons.Filled.Close)
                     }
                 }
                 if (subtitle.isNotEmpty()) {
@@ -294,14 +306,14 @@ private fun CertificateCard(certificate: Certificate, linkedNode: PathNode?, onU
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
                 ) {
                     Text(
-                        certificateNote(certificate, linkedNode),
+                        certificateNote(texts, certificate, linkedNode),
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary,
                         modifier = Modifier.weight(1f)
                     )
                     if (stage == CertificateStage.Rejected) {
                         TextButton(onClick = onUploadAgain, modifier = Modifier.heightIn(min = 48.dp)) {
-                            Text("Volver a subir", color = SkillBlueDark)
+                            Text(stringResource(R.string.certificates_upload_again), color = SkillBlueDark)
                         }
                     }
                 }

@@ -2,10 +2,10 @@ package com.innovify.skillswap
 
 import com.google.gson.Gson
 import com.innovify.skillswap.finaldemonstration.domain.FinalDemonstration
-import com.innovify.skillswap.finaldemonstration.domain.demonstrationStatusLabel
 import com.innovify.skillswap.finaldemonstration.domain.isFarEnoughAhead
-import com.innovify.skillswap.finaldemonstration.domain.modalityLabel
-import com.innovify.skillswap.finaldemonstration.domain.verifierLabel
+import com.innovify.skillswap.finaldemonstration.presentation.demonstrationStatusLabel
+import com.innovify.skillswap.finaldemonstration.presentation.modalityLabel
+import com.innovify.skillswap.finaldemonstration.presentation.verifierLabel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -52,12 +52,22 @@ class FinalDemonstrationTest {
 
     @Test
     fun labels_are_in_spanish() {
-        assertEquals("Proyecto avanzado", modalityLabel("AdvancedProject"))
-        assertEquals("Examen supervisado", modalityLabel("SupervisedExam"))
-        assertEquals("Programada", demonstrationStatusLabel("Scheduled"))
-        assertEquals("En revisión", demonstrationStatusLabel("VideoSubmitted"))
-        assertEquals("Aprobada", demonstrationStatusLabel("Approved"))
-        assertEquals("Rechazada", demonstrationStatusLabel("Rejected"))
+        val es = ResourceTexts.spanish
+        assertEquals("Proyecto avanzado", modalityLabel(es, "AdvancedProject"))
+        assertEquals("Examen supervisado", modalityLabel(es, "SupervisedExam"))
+        assertEquals("Programada", demonstrationStatusLabel(es, "Scheduled"))
+        assertEquals("En revisión", demonstrationStatusLabel(es, "VideoSubmitted"))
+        assertEquals("Aprobada", demonstrationStatusLabel(es, "Approved"))
+        assertEquals("Rechazada", demonstrationStatusLabel(es, "Rejected"))
+    }
+
+    @Test
+    fun labels_are_in_english_by_default() {
+        val en = ResourceTexts.english
+        assertEquals("Advanced project", modalityLabel(en, "AdvancedProject"))
+        assertEquals("Supervised exam", modalityLabel(en, "SupervisedExam"))
+        assertEquals("In review", demonstrationStatusLabel(en, "VideoSubmitted"))
+        assertEquals("Approved", demonstrationStatusLabel(en, "Approved"))
     }
 
     @Test
@@ -83,8 +93,9 @@ class FinalDemonstrationTest {
 
     @Test
     fun verifier_is_shown_by_username_never_by_internal_id() {
-        assertEquals("@verificador.bajo", verifierLabel("verificador.bajo"))
-        assertEquals("Asignado", verifierLabel(null))
-        assertEquals("Asignado", verifierLabel(" "))
+        assertEquals("@verificador.bajo", verifierLabel(ResourceTexts.spanish, "verificador.bajo"))
+        assertEquals("Asignado", verifierLabel(ResourceTexts.spanish, null))
+        assertEquals("Asignado", verifierLabel(ResourceTexts.spanish, " "))
+        assertEquals("Assigned", verifierLabel(ResourceTexts.english, null))
     }
 }

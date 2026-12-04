@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.google.gson.Gson
+import com.innovify.skillswap.R
 import com.innovify.skillswap.credentialverification.domain.Certificate
 import com.innovify.skillswap.credentialverification.domain.CertificateLink
 import com.innovify.skillswap.credentialverification.domain.CertificateMismatch
@@ -57,11 +58,11 @@ class CertificateViewModel(
     // otherwise errorMessage says why.
     suspend fun loadCertificates(): Boolean {
         if (session.user == null) {
-            errorMessage = "Inicia sesión para ver tus certificados"
+            errorMessage = text(R.string.certificates_error_signed_out)
             return false
         }
         if (!connectivity.isOnline) {
-            errorMessage = "Necesitas internet para ver tus certificados"
+            errorMessage = text(R.string.certificates_error_offline)
             return false
         }
         return try {
@@ -71,11 +72,11 @@ class CertificateViewModel(
                 certificates = body
                 true
             } else {
-                errorMessage = messageFrom(response, "No se pudieron cargar tus certificados (${response.code()})")
+                errorMessage = messageFrom(response, text(R.string.certificates_error_load_code, response.code()))
                 false
             }
         } catch (e: Exception) {
-            errorMessage = "No se pudo conectar con el servidor"
+            errorMessage = text(R.string.error_server_unreachable)
             false
         }
     }
@@ -101,7 +102,7 @@ class CertificateViewModel(
     ): Long {
         return try {
             val mime = CertificateOcr.detectMime(context, uri)
-                ?: throw IllegalStateException("El archivo debe ser JPG, PNG o PDF")
+                ?: throw IllegalStateException(text(R.string.certificate_error_file_type))
             val extension = when (mime) {
                 "image/png" -> "png"
                 "application/pdf" -> "pdf"
@@ -110,7 +111,7 @@ class CertificateViewModel(
             val folder = File(context.filesDir, "certificates").apply { mkdirs() }
             val file = File(folder, "cert_${System.currentTimeMillis()}.$extension")
             val input = context.contentResolver.openInputStream(uri)
-                ?: throw IllegalStateException("No se pudo leer el archivo")
+                ?: throw IllegalStateException(text(R.string.certificate_error_read_file))
             input.use { source -> file.outputStream().use { target -> source.copyTo(target) } }
 
             val db = db(context)
@@ -131,10 +132,10 @@ class CertificateViewModel(
             localCertificate = LocalCertificateDao(db).findCertificate(nodeId)
             id
         } catch (e: IllegalStateException) {
-            errorMessage = e.message ?: "No se pudo guardar el certificado en el teléfono"
+            errorMessage = e.message ?: text(R.string.certificate_error_save_local)
             -1
         } catch (e: Exception) {
-            errorMessage = "No se pudo guardar el certificado en el teléfono"
+            errorMessage = text(R.string.certificate_error_save_local)
             -1
         }
     }
@@ -182,19 +183,19 @@ class CertificateViewModel(
                 true
             } else {
                 errorMessage = when (response.code()) {
-                    409 -> messageFrom(response, "Este certificado ya fue registrado")
-                    413 -> "La foto es demasiado grande (máximo 10 MB)"
-                    415 -> "El archivo debe ser JPG, PNG o PDF"
-                    else -> messageFrom(response, "No se pudo subir el certificado (${response.code()})")
+                    409 -> messageFrom(response, text(R.string.certificate_error_duplicated))
+                    413 -> text(R.string.certificate_error_too_large)
+                    415 -> text(R.string.certificate_error_file_type)
+                    else -> messageFrom(response, text(R.string.certificate_error_upload_code, response.code()))
                 }
                 false
             }
         } catch (e: IllegalStateException) {
             // Archivo inválido o demasiado grande (mensaje de CertificateOcr.prepareUpload)
-            errorMessage = e.message ?: "No se pudo preparar el archivo"
+            errorMessage = e.message ?: text(R.string.certificate_error_prepare)
             false
         } catch (e: Exception) {
-            errorMessage = "No se pudo subir el certificado. Revisa tu conexión"
+            errorMessage = text(R.string.certificate_error_upload_connection)
             false
         }
     }
@@ -216,7 +217,7 @@ class CertificateViewModel(
                 true
             } else {
                 errorMessage = when (response.code()) {
-                    409 -> "El certificado aún no está verificado. Quedó en revisión"
+                    409 -> text(R.string.certificate_error_not_verified)
                     422 -> {
                         // El cuerpo solo se puede leer una vez: de él salen el mensaje y los nodos sugeridos
                         val raw = try {
@@ -229,14 +230,14 @@ class CertificateViewModel(
                             Gson().fromJson(raw, ApiError::class.java)?.detail
                         } catch (e: Exception) {
                             null
-                        } ?: "El certificado no cubre la habilidad de este nodo"
+                        } ?: text(R.string.certificate_error_not_covered)
                     }
-                    else -> messageFrom(response, "No se pudo vincular el certificado (${response.code()})")
+                    else -> messageFrom(response, text(R.string.certificate_error_link_code, response.code()))
                 }
                 false
             }
         } catch (e: Exception) {
-            errorMessage = "No se pudo vincular el certificado. Revisa tu conexión"
+            errorMessage = text(R.string.certificate_error_link_connection)
             false
         }
     }

@@ -28,8 +28,10 @@ const val NOTIFICATION_CHANNEL_ID = "skillswap_updates"
 fun createNotificationChannel(context: Context) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
     val channel = NotificationChannel(
-        NOTIFICATION_CHANNEL_ID, "Avisos de SkillSwap", NotificationManager.IMPORTANCE_HIGH
-    ).apply { description = "Resultados de tus entregas y de la revisión de tus casos" }
+        NOTIFICATION_CHANNEL_ID,
+        context.getString(R.string.notification_channel_name),
+        NotificationManager.IMPORTANCE_HIGH
+    ).apply { description = context.getString(R.string.notification_channel_description) }
     context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
 }
 

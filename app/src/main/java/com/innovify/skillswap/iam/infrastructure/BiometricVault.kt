@@ -10,6 +10,7 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import com.innovify.skillswap.R
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -65,11 +66,14 @@ object BiometricVault {
         val cipher = try {
             Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, createKey()) }
         } catch (e: Exception) {
-            onError("No se pudo preparar el cifrado de este dispositivo")
+            onError(activity.getString(R.string.biometric_error_cipher))
             return
         }
-        prompt(activity, "Activar acceso biométrico", "Confirma tu huella o rostro para guardar tu acceso",
-            "Cancelar", cipher, onError) { done ->
+        prompt(
+            activity, activity.getString(R.string.biometric_enable_title),
+            activity.getString(R.string.biometric_enable_subtitle), activity.getString(R.string.common_cancel),
+            cipher, onError
+        ) { done ->
             try {
                 val encrypted = done.doFinal(password.toByteArray(Charsets.UTF_8))
                 prefs(activity).edit()
@@ -80,7 +84,7 @@ object BiometricVault {
                 onDone()
             } catch (e: Exception) {
                 disable(activity)
-                onError("No se pudo guardar el acceso biométrico")
+                onError(activity.getString(R.string.biometric_error_save))
             }
         }
     }
@@ -92,7 +96,7 @@ object BiometricVault {
         val iv = p.getString("iv", null)
         val secret = p.getString("secret", null)
         if (username == null || iv == null || secret == null) {
-            onError("Todavía no activaste el acceso biométrico")
+            onError(activity.getString(R.string.biometric_error_not_enabled))
             return
         }
         val cipher = try {
@@ -102,19 +106,23 @@ object BiometricVault {
         } catch (e: KeyPermanentlyInvalidatedException) {
             // Se registró o quitó una huella: Android invalida la llave por seguridad
             disable(activity)
-            onError("Cambió la biometría del dispositivo. Entra con tu contraseña y vuelve a activar el acceso")
+            onError(activity.getString(R.string.biometric_error_changed))
             return
         } catch (e: Exception) {
             disable(activity)
-            onError("No se pudo leer el acceso guardado. Entra con tu contraseña y vuelve a activarlo")
+            onError(activity.getString(R.string.biometric_error_read))
             return
         }
-        prompt(activity, "Entrar a SkillSwap", "Usa tu huella o rostro", "Usar contraseña", cipher, onError) { done ->
+        prompt(
+            activity, activity.getString(R.string.biometric_unlock_title),
+            activity.getString(R.string.biometric_unlock_subtitle), activity.getString(R.string.biometric_use_password),
+            cipher, onError
+        ) { done ->
             try {
                 val password = String(done.doFinal(Base64.decode(secret, Base64.NO_WRAP)), Charsets.UTF_8)
                 onSuccess(username, password)
             } catch (e: Exception) {
-                onError("No se pudo validar tu huella o rostro")
+                onError(activity.getString(R.string.biometric_error_validate))
             }
         }
     }
@@ -131,7 +139,8 @@ object BiometricVault {
         val callback = object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                 val authorized = result.cryptoObject?.cipher
-                if (authorized != null) onAuthenticated(authorized) else onError("No se pudo validar tu huella o rostro")
+                if (authorized != null) onAuthenticated(authorized)
+                else onError(activity.getString(R.string.biometric_error_validate))
             }
 
             override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {

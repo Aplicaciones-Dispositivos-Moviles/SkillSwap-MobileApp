@@ -27,9 +27,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
+import com.innovify.skillswap.R
+import com.innovify.skillswap.shared.presentation.components.rememberTexts
 import com.innovify.skillswap.learningpath.domain.LearningPath
 import com.innovify.skillswap.learningpath.domain.NEW_PATH_ALLOWED
 import com.innovify.skillswap.learningpath.domain.NEW_PATH_NEEDS_PAUSE
@@ -40,7 +44,6 @@ import com.innovify.skillswap.learningpath.domain.completedNodeCount
 import com.innovify.skillswap.subscription.domain.isPremium
 import com.innovify.skillswap.learningpath.domain.newPathDecision
 import com.innovify.skillswap.learningpath.domain.nodeCount
-import com.innovify.skillswap.learningpath.domain.pathStatusLabel
 import com.innovify.skillswap.learningpath.domain.totalPathCount
 import com.innovify.skillswap.shared.presentation.theme.Error
 import com.innovify.skillswap.shared.presentation.theme.NeutralBorder
@@ -115,20 +118,23 @@ fun MyPaths(
     pauseToCreate?.let { active ->
         AlertDialog(
             onDismissRequest = { pauseToCreate = null },
-            title = { Text(text = "Pausar tu ruta actual") },
+            title = { Text(text = stringResource(R.string.my_paths_pause_title)) },
             text = {
+                val maxActive = plan?.limits?.maxActiveRoutes ?: 1
                 Text(
-                    text = "Tu plan permite ${plan?.limits?.maxActiveRoutes ?: 1} ruta(s) activa(s) a la vez. " +
-                        "Pausaremos \"${active.goal}\": conserva su progreso y podrás reanudarla después."
+                    text = pluralStringResource(R.plurals.my_paths_active_allowed, maxActive, maxActive) + " " +
+                        stringResource(R.string.my_paths_pause_body, active.goal)
                 )
             },
             confirmButton = {
                 TextButton(onClick = {
                     pauseToCreate = null
-                    change(true, active, "Ruta pausada") { nav.navigate("Goal") }
-                }) { Text(text = "Pausar y crear otra") }
+                    change(true, active, context.getString(R.string.my_paths_paused)) { nav.navigate("Goal") }
+                }) { Text(text = stringResource(R.string.my_paths_pause_and_create)) }
             },
-            dismissButton = { TextButton(onClick = { pauseToCreate = null }) { Text(text = "Cancelar") } }
+            dismissButton = {
+                TextButton(onClick = { pauseToCreate = null }) { Text(text = stringResource(R.string.common_cancel)) }
+            }
         )
     }
 
@@ -138,14 +144,14 @@ fun MyPaths(
             .verticalScroll(rememberScrollState())
             .padding(top = 40.dp, bottom = 32.dp, start = 16.dp, end = 24.dp)
     ) {
-        ScreenTopBar(title = "Mis rutas", onBack = { nav.popBackStack() })
+        ScreenTopBar(title = stringResource(R.string.profile_my_paths), onBack = { nav.popBackStack() })
         OfflineBanner(viewModel.connectivity, viewModel.showingCache)
 
         Column(modifier = Modifier.padding(start = 8.dp)) {
             if (loading && plan == null) {
-                Text(text = "Cargando…", style = MaterialTheme.typography.bodyLarge)
+                Text(text = stringResource(R.string.common_loading), style = MaterialTheme.typography.bodyLarge)
             } else if (error != null || plan == null) {
-                Text(text = error ?: "No se pudieron cargar tus rutas", color = Error)
+                Text(text = error ?: stringResource(R.string.my_paths_error_load), color = Error)
                 Button(
                     enabled = viewModel.connectivity.isOnline,
                     onClick = { load() },
@@ -153,7 +159,13 @@ fun MyPaths(
                         .fillMaxWidth()
                         .padding(top = 16.dp)
                         .height(52.dp)
-                ) { Text(text = if (viewModel.connectivity.isOnline) "Reintentar" else "Necesitas internet") }
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (viewModel.connectivity.isOnline) R.string.common_retry else R.string.common_needs_internet
+                        )
+                    )
+                }
             } else {
                 // Cupos del plan
                 val limits = plan.limits
@@ -161,27 +173,34 @@ fun MyPaths(
                 val active = activePathCount(paths)
                 val maxTotal = limits.maxTotalRoutes
                 PlanQuotaCard(
-                    label = "TU PLAN",
-                    title = if (plan.isPremium()) "Plan mensual" else "Plan gratuito",
+                    label = stringResource(R.string.plan_quota_label),
+                    title = stringResource(if (plan.isPremium()) R.string.plan_monthly else R.string.plan_free),
                     items = listOf(
                         QuotaItem(
-                            "Rutas activas", "$active de ${limits.maxActiveRoutes}",
+                            stringResource(R.string.plan_active_paths),
+                            stringResource(R.string.profile_nodes_count, active, limits.maxActiveRoutes),
                             active.toFloat() / limits.maxActiveRoutes
                         ),
-                        if (maxTotal == null) QuotaItem("Rutas en total", "$total · sin tope")
-                        else QuotaItem("Rutas en total", "$total de $maxTotal", total.toFloat() / maxTotal)
+                        if (maxTotal == null) QuotaItem(
+                            stringResource(R.string.plan_total_paths), stringResource(R.string.plan_total_unlimited, total)
+                        )
+                        else QuotaItem(
+                            stringResource(R.string.plan_total_paths),
+                            stringResource(R.string.profile_nodes_count, total, maxTotal),
+                            total.toFloat() / maxTotal
+                        )
                     )
                 )
                 if (paths.any { it.advanced }) {
                     Text(
-                        text = "Las rutas avanzadas no cuentan en estos cupos.",
+                        text = stringResource(R.string.my_paths_advanced_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary,
                         modifier = Modifier.padding(top = 8.dp)
                     )
                 }
                 if (!plan.isPremium()) {
-                    TextButton(onClick = { nav.navigate("MyPlan") }) { Text(text = "Ver el plan mensual") }
+                    TextButton(onClick = { nav.navigate("MyPlan") }) { Text(text = stringResource(R.string.my_paths_see_monthly)) }
                 }
 
                 if (limitMessage != null) {
@@ -200,7 +219,7 @@ fun MyPaths(
                         when (newPathDecision(limits, paths)) {
                             NEW_PATH_ALLOWED -> nav.navigate("Goal")
                             NEW_PATH_TOTAL_LIMIT -> limitMessage =
-                                "Tu plan permite hasta ${limits.maxTotalRoutes} rutas en total y ya tienes $total."
+                                context.getString(R.string.my_paths_total_limit, limits.maxTotalRoutes ?: total, total)
                             NEW_PATH_NEEDS_PAUSE -> {
                                 val active = paths.filter { it.status == "Active" && !it.advanced }
                                 if (active.size == 1) {
@@ -208,7 +227,7 @@ fun MyPaths(
                                 } else {
                                     Toast.makeText(
                                         context,
-                                        "Ya tienes ${active.size} rutas activas. Pausa una de la lista para crear otra.",
+                                        context.getString(R.string.my_paths_too_many_active, active.size),
                                         Toast.LENGTH_LONG
                                     ).show()
                                 }
@@ -220,17 +239,21 @@ fun MyPaths(
                         .padding(top = 16.dp)
                         .height(52.dp)
                 ) {
-                    Text(text = if (viewModel.connectivity.isOnline) "Nueva ruta" else "Necesitas internet")
+                    Text(
+                        text = stringResource(
+                            if (viewModel.connectivity.isOnline) R.string.goal_title else R.string.common_needs_internet
+                        )
+                    )
                 }
 
                 Text(
-                    text = "Tus rutas",
+                    text = stringResource(R.string.my_paths_your_paths),
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(top = 24.dp, bottom = 8.dp)
                 )
                 if (paths.isEmpty()) {
                     Text(
-                        text = "Todavía no tienes rutas. Crea la primera con \"Nueva ruta\".",
+                        text = stringResource(R.string.my_paths_empty),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary
                     )
@@ -244,16 +267,18 @@ fun MyPaths(
                             viewModel.openPath(path)
                             if (!nav.popBackStack("Path", false)) nav.navigate("Path")
                         },
-                        onPause = { change(true, path, "Ruta pausada") },
+                        onPause = { change(true, path, context.getString(R.string.my_paths_paused)) },
                         onResume = {
                             if (!canResumePath(limits, paths, path)) {
                                 Toast.makeText(
                                     context,
-                                    "Tu plan permite ${limits.maxActiveRoutes} ruta(s) activa(s). Pausa otra primero.",
+                                    context.resources.getQuantityString(
+                                        R.plurals.my_paths_active_allowed, limits.maxActiveRoutes, limits.maxActiveRoutes
+                                    ) + " " + context.getString(R.string.my_paths_pause_another),
                                     Toast.LENGTH_LONG
                                 ).show()
                             } else {
-                                change(false, path, "Ruta reanudada")
+                                change(false, path, context.getString(R.string.my_paths_resumed))
                             }
                         }
                     )
@@ -263,7 +288,7 @@ fun MyPaths(
                     enabled = !loading && !working && viewModel.connectivity.isOnline,
                     onClick = { load() },
                     modifier = Modifier.padding(top = 8.dp)
-                ) { Text(text = if (loading) "Actualizando…" else "Actualizar") }
+                ) { Text(text = stringResource(if (loading) R.string.common_refreshing else R.string.common_refresh)) }
             }
         }
     }
@@ -279,10 +304,11 @@ private fun PathCard(
     onPause: () -> Unit,
     onResume: () -> Unit
 ) {
+    val label = pathStatusLabel(rememberTexts(), path.status)
     val look = when (path.status) {
-        "Active" -> Triple("Activa", Success, SuccessContainer)
-        "Paused" -> Triple("Pausada", Warning, WarningContainer)
-        else -> Triple(pathStatusLabel(path.status), SkillBlue, SkillBlueContainer)
+        "Active" -> Triple(label, Success, SuccessContainer)
+        "Paused" -> Triple(label, Warning, WarningContainer)
+        else -> Triple(label, SkillBlue, SkillBlueContainer)
     }
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -294,8 +320,10 @@ private fun PathCard(
         Column(modifier = Modifier.padding(16.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatusChip(text = look.first, color = look.second, container = look.third)
-                if (path.advanced) StatusChip(text = "Avanzada", color = SkillBlue, container = SkillBlueContainer)
-                if (shown) StatusChip(text = "Abierta", color = SkillBlue, container = SkillBlueContainer)
+                if (path.advanced) {
+                    StatusChip(text = stringResource(R.string.my_paths_advanced), color = SkillBlue, container = SkillBlueContainer)
+                }
+                if (shown) StatusChip(text = stringResource(R.string.my_paths_open_now), color = SkillBlue, container = SkillBlueContainer)
             }
             Text(
                 text = path.goal,
@@ -304,7 +332,7 @@ private fun PathCard(
                 modifier = Modifier.padding(top = 8.dp)
             )
             Text(
-                text = "${path.completedNodeCount()} de ${path.nodeCount()} nodos completados",
+                text = stringResource(R.string.my_paths_nodes_completed, path.completedNodeCount(), path.nodeCount()),
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary,
                 modifier = Modifier.padding(top = 2.dp)
@@ -320,7 +348,7 @@ private fun PathCard(
                     modifier = Modifier
                         .weight(1f)
                         .height(52.dp)
-                ) { Text(text = "Abrir") }
+                ) { Text(text = stringResource(R.string.my_paths_open)) }
                 if (path.status == "Active") {
                     OutlinedButton(
                         enabled = !busy,
@@ -328,7 +356,7 @@ private fun PathCard(
                         modifier = Modifier
                             .weight(1f)
                             .height(52.dp)
-                    ) { Text(text = "Pausar") }
+                    ) { Text(text = stringResource(R.string.my_paths_pause)) }
                 } else if (path.status == "Paused") {
                     Button(
                         enabled = !busy,
@@ -336,7 +364,7 @@ private fun PathCard(
                         modifier = Modifier
                             .weight(1f)
                             .height(52.dp)
-                    ) { Text(text = "Reanudar") }
+                    ) { Text(text = stringResource(R.string.my_paths_resume)) }
                 }
             }
         }

@@ -31,6 +31,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -41,6 +43,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
+import com.innovify.skillswap.R
 import com.innovify.skillswap.learningpath.application.LearningPathViewModel
 import com.innovify.skillswap.learningpath.domain.SkillOption
 import com.innovify.skillswap.shared.presentation.components.OfflineBanner
@@ -98,14 +101,16 @@ fun SkillConfirmation(
     }
 
     FlowScaffold(
-        topBar = { FlowTopBar(title = "Confirma tu habilidad", onBack = { nav.popBackStack() }) },
+        topBar = { FlowTopBar(title = stringResource(R.string.skill_title), onBack = { nav.popBackStack() }) },
         bottomBar = {
             PrimaryActionButton(
-                text = when {
-                    creating -> "Generando tu ruta…"
-                    !viewModel.connectivity.isOnline -> "Necesitas internet para generar tu ruta"
-                    else -> "Confirmar y generar ruta"
-                },
+                text = stringResource(
+                    when {
+                        creating -> R.string.skill_generating
+                        !viewModel.connectivity.isOnline -> R.string.goal_needs_internet
+                        else -> R.string.skill_confirm
+                    }
+                ),
                 enabled = selectedTag != null && !creating && viewModel.connectivity.isOnline,
                 loading = creating,
                 onClick = { confirm() }
@@ -123,9 +128,9 @@ fun SkillConfirmation(
                 .padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp)
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = "Tu meta", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+                Text(text = stringResource(R.string.skill_your_goal), style = MaterialTheme.typography.labelMedium, color = TextSecondary)
                 Text(
-                    text = "“${viewModel.goal}”",
+                    text = stringResource(R.string.common_quoted, viewModel.goal),
                     style = MaterialTheme.typography.bodyLarge,
                     fontStyle = FontStyle.Italic,
                     color = TextPrimary,
@@ -133,14 +138,13 @@ fun SkillConfirmation(
                 )
             }
             IconButton(onClick = { nav.popBackStack() }) {
-                Icon(imageVector = Icons.Filled.Edit, contentDescription = "Editar meta", tint = SkillBlueDark)
+                Icon(imageVector = Icons.Filled.Edit, contentDescription = stringResource(R.string.skill_edit_goal), tint = SkillBlueDark)
             }
         }
 
         FlowHeadline(
-            title = if (options.size == 1) "Encontramos 1 habilidad afín"
-            else "Encontramos ${options.size} habilidades afines",
-            subtitle = "Elige la que mejor describe lo que quieres lograr. Tu ruta se generará a partir de ella.",
+            title = pluralStringResource(R.plurals.skill_found, options.size, options.size),
+            subtitle = stringResource(R.string.skill_choose),
             modifier = Modifier.padding(top = 24.dp, bottom = 20.dp)
         )
 
@@ -159,6 +163,8 @@ fun SkillConfirmation(
             }
         }
 
+        val none = stringResource(R.string.skill_none_fits)
+        val rephrase = stringResource(R.string.skill_rephrase)
         TextButton(
             onClick = { nav.popBackStack() },
             modifier = Modifier
@@ -168,10 +174,11 @@ fun SkillConfirmation(
         ) {
             Text(
                 text = buildAnnotatedString {
-                    withStyle(SpanStyle(color = TextSecondary)) { append("¿Ninguna se ajusta? ") }
+                    withStyle(SpanStyle(color = TextSecondary)) { append(none) }
+                    append(" ")
                     withStyle(
                         SpanStyle(color = SkillBlueDark, fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline)
-                    ) { append("Reformular mi meta") }
+                    ) { append(rephrase) }
                 },
                 style = MaterialTheme.typography.bodyMedium
             )
@@ -219,8 +226,8 @@ private fun SkillOptionCard(option: SkillOption, selected: Boolean, best: Boolea
                 )
             }
             val size = listOfNotNull(
-                option.nodeCount?.let { "$it nodos" },
-                option.estimatedWeeks?.let { "~$it semanas" }
+                option.nodeCount?.let { pluralStringResource(R.plurals.skill_nodes, it, it) },
+                option.estimatedWeeks?.let { pluralStringResource(R.plurals.skill_weeks, it, it) }
             ).joinToString(" · ")
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
                 Text(
@@ -230,7 +237,7 @@ private fun SkillOptionCard(option: SkillOption, selected: Boolean, best: Boolea
                     modifier = Modifier.weight(1f)
                 )
                 // La de mayor afinidad en verde; las demás en gris
-                val affinity = "${(option.affinity * 100).toInt()}% afín"
+                val affinity = stringResource(R.string.skill_affinity, (option.affinity * 100).toInt())
                 if (best) StatusChip(text = affinity)
                 else StatusChip(text = affinity, color = TextSecondary, container = NeutralSurface)
             }

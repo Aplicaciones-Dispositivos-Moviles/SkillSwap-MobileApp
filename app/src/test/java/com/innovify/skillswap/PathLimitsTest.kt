@@ -8,7 +8,7 @@ import com.innovify.skillswap.subscription.domain.PlanLimits
 import com.innovify.skillswap.learningpath.domain.activePathCount
 import com.innovify.skillswap.learningpath.domain.canResumePath
 import com.innovify.skillswap.learningpath.domain.newPathDecision
-import com.innovify.skillswap.learningpath.domain.pathStatusLabel
+import com.innovify.skillswap.learningpath.presentation.pathStatusLabel
 import com.innovify.skillswap.learningpath.domain.totalPathCount
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -74,8 +74,17 @@ class PathLimitsTest {
 
     @Test
     fun status_labels_are_in_spanish() {
-        assertEquals("Activa", pathStatusLabel("Active"))
-        assertEquals("Pausada", pathStatusLabel("Paused"))
-        assertEquals("Completada", pathStatusLabel("Completed"))
+        val es = ResourceTexts.spanish
+        assertEquals("Activa", pathStatusLabel(es, "Active"))
+        assertEquals("Pausada", pathStatusLabel(es, "Paused"))
+        assertEquals("Completada", pathStatusLabel(es, "Completed"))
+    }
+
+    @Test
+    fun status_labels_are_in_english_by_default() {
+        val en = ResourceTexts.english
+        assertEquals("Active", pathStatusLabel(en, "Active"))
+        assertEquals("Paused", pathStatusLabel(en, "Paused"))
+        assertEquals("Completed", pathStatusLabel(en, "Completed"))
     }
 }

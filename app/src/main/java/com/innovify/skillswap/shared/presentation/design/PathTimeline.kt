@@ -26,9 +26,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.innovify.skillswap.R
 import com.innovify.skillswap.shared.presentation.theme.NeutralBorder
 import com.innovify.skillswap.shared.presentation.theme.SkillBlueContainer
 import com.innovify.skillswap.shared.presentation.theme.SkillBlueDark
@@ -92,8 +94,8 @@ private fun StepCircle(state: TimelineState, number: Int?) {
     Box(ring, contentAlignment = Alignment.Center) {
         Box(circle, contentAlignment = Alignment.Center) {
             when (state) {
-                TimelineState.Done -> Icon(Icons.Filled.Check, contentDescription = "Completado", tint = tint, modifier = Modifier.size(20.dp))
-                TimelineState.Locked -> Icon(Icons.Filled.Lock, contentDescription = "Bloqueado", tint = tint, modifier = Modifier.size(18.dp))
+                TimelineState.Done -> Icon(Icons.Filled.Check, contentDescription = stringResource(R.string.common_completed), tint = tint, modifier = Modifier.size(20.dp))
+                TimelineState.Locked -> Icon(Icons.Filled.Lock, contentDescription = stringResource(R.string.common_locked), tint = tint, modifier = Modifier.size(18.dp))
                 else -> Text(number?.toString() ?: "", color = tint, fontWeight = FontWeight.Bold)
             }
         }

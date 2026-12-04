@@ -30,13 +30,6 @@ fun canResumePath(limits: PlanLimits, paths: List<LearningPath>, path: LearningP
     return path.advanced || activePathCount(paths) < limits.maxActiveRoutes
 }
 
-fun pathStatusLabel(status: String): String = when (status) {
-    "Active" -> "Activa"
-    "Paused" -> "Pausada"
-    "Completed" -> "Completada"
-    else -> status
-}
-
 fun LearningPath.completedNodeCount(): Int = (nodes ?: emptyList()).count { it.status == "Completed" }
 
 fun LearningPath.nodeCount(): Int = (nodes ?: emptyList()).size

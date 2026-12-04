@@ -43,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -51,7 +52,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
+import com.innovify.skillswap.R
 import com.innovify.skillswap.iam.application.SessionViewModel
+import com.innovify.skillswap.shared.application.Texts
+import com.innovify.skillswap.shared.presentation.components.rememberTexts
 import com.innovify.skillswap.learningpath.application.LearningPathViewModel
 import com.innovify.skillswap.learningpath.domain.LearningPath
 import com.innovify.skillswap.learningpath.domain.PathNode
@@ -118,6 +122,7 @@ fun PathList(
 
     val path = viewModel.path
     val displayName = sessionViewModel.displayName(context)
+    val texts = rememberTexts()
 
     StudentTabScaffold(selected = StudentTab.Path, nav = nav) { inner ->
         LazyColumn(
@@ -128,22 +133,24 @@ fun PathList(
                 Header(
                     firstName = firstNameOf(displayName, sessionViewModel.user?.username ?: ""),
                     displayName = displayName,
-                    plan = planSummary(subscriptionViewModel.plan),
+                    plan = planSummary(texts, subscriptionViewModel.plan),
                     onAvatar = { nav.openTab(StudentTab.Profile) }
                 )
                 OfflineBanner(viewModel.connectivity, viewModel.showingCache)
             }
 
             when {
-                loading -> item { LoadingBlock("Cargando tu ruta…") }
+                loading -> item { LoadingBlock(stringResource(R.string.path_loading)) }
 
                 path == null && loadError != null -> item {
                     MessageBlock(
                         icon = Icons.Filled.Warning,
-                        title = "No pudimos cargar tu ruta",
+                        title = stringResource(R.string.path_load_failed),
                         body = loadError ?: "",
                         tint = Error,
-                        actionLabel = if (viewModel.connectivity.isOnline) "Reintentar" else "Necesitas internet",
+                        actionLabel = stringResource(
+                            if (viewModel.connectivity.isOnline) R.string.common_retry else R.string.common_needs_internet
+                        ),
                         actionEnabled = viewModel.connectivity.isOnline,
                         onAction = {
                             loading = true
@@ -156,11 +163,11 @@ fun PathList(
                     // T47: la meta lleva a confirmar la habilidad y construir la ruta
                     MessageBlock(
                         icon = Icons.Filled.Add,
-                        title = "Aún no tienes una ruta de aprendizaje",
-                        body = if (viewModel.connectivity.isOnline) {
-                            "Cuéntanos tu meta y armamos una ruta con las habilidades que necesitas."
-                        } else "Necesitas internet para crear tu ruta.",
-                        actionLabel = "Crear mi ruta",
+                        title = stringResource(R.string.path_empty_title),
+                        body = stringResource(
+                            if (viewModel.connectivity.isOnline) R.string.path_empty_body else R.string.path_empty_offline
+                        ),
+                        actionLabel = stringResource(R.string.path_create),
                         actionEnabled = viewModel.connectivity.isOnline,
                         onAction = { nav.navigate("Goal") }
                     )
@@ -187,7 +194,7 @@ fun PathList(
                                             resuming = false
                                             Toast.makeText(
                                                 context,
-                                                if (ok) "Ruta reanudada" else viewModel.errorMessage,
+                                                if (ok) context.getString(R.string.my_paths_resumed) else viewModel.errorMessage,
                                                 Toast.LENGTH_LONG
                                             ).show()
                                         }
@@ -205,7 +212,7 @@ fun PathList(
                             ) {
                                 Icon(Icons.Filled.Star, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text("Demostración final")
+                                Text(stringResource(R.string.demo_title))
                             }
                         }
 
@@ -214,13 +221,13 @@ fun PathList(
                             modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 8.dp)
                         ) {
                             Text(
-                                "Tu ruta",
+                                stringResource(R.string.path_your_path),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = TextPrimary,
                                 modifier = Modifier.weight(1f)
                             )
                             TextButton(onClick = { nav.navigate("MyPaths") }, modifier = Modifier.heightIn(min = 48.dp)) {
-                                Text("Mis rutas", color = SkillBlueDark)
+                                Text(stringResource(R.string.profile_my_paths), color = SkillBlueDark)
                             }
                         }
                     }
@@ -235,11 +242,11 @@ fun PathList(
                             },
                             number = node.order,
                             isLast = index == nodes.lastIndex,
-                            onClickLabel = "Abrir nodo",
+                            onClickLabel = stringResource(R.string.path_open_node),
                             onClick = {
                                 if (node.status == "Locked") {
                                     Toast.makeText(
-                                        context, "Completa los requisitos previos para desbloquear este nodo",
+                                        context, context.getString(R.string.path_node_locked_toast),
                                         Toast.LENGTH_SHORT
                                     ).show()
                                 } else {
@@ -265,7 +272,7 @@ private fun Header(firstName: String, displayName: String, plan: String?, onAvat
     ) {
         Column(Modifier.weight(1f)) {
             Text(
-                "Hola, $firstName",
+                stringResource(R.string.path_greeting, firstName),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 color = TextPrimary,
@@ -276,13 +283,14 @@ private fun Header(firstName: String, displayName: String, plan: String?, onAvat
                 Text(plan, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
             }
         }
+        val openProfile = stringResource(R.string.path_open_profile)
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .size(48.dp)
                 .clip(CircleShape)
                 .clickable(role = Role.Button, onClick = onAvatar)
-                .semantics { contentDescription = "Abrir mi perfil" }
+                .semantics { contentDescription = openProfile }
         ) {
             InitialsAvatar(displayName, size = 48.dp)
         }
@@ -299,11 +307,13 @@ private fun ActivePathCard(path: LearningPath, done: Int, total: Int) {
     ) {
         Column(Modifier.padding(20.dp)) {
             Text(
-                when (path.status) {
-                    "Paused" -> "RUTA PAUSADA"
-                    "Completed" -> "RUTA COMPLETADA"
-                    else -> "TU RUTA ACTIVA"
-                },
+                stringResource(
+                    when (path.status) {
+                        "Paused" -> R.string.path_card_paused
+                        "Completed" -> R.string.path_card_completed
+                        else -> R.string.path_card_active
+                    }
+                ),
                 style = MaterialTheme.typography.labelMedium,
                 color = Color.White.copy(alpha = 0.85f)
             )
@@ -317,7 +327,7 @@ private fun ActivePathCard(path: LearningPath, done: Int, total: Int) {
                 modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("$done de $total nodos completados", style = MaterialTheme.typography.bodyMedium, color = Color.White)
+                Text(stringResource(R.string.my_paths_nodes_completed, done, total), style = MaterialTheme.typography.bodyMedium, color = Color.White)
                 Text("$percent%", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = Color.White)
             }
             LinearProgressIndicator(
@@ -340,7 +350,7 @@ private fun PausedCard(resuming: Boolean, online: Boolean, onResume: () -> Unit)
     ) {
         Column(Modifier.padding(16.dp)) {
             Text(
-                "Esta ruta está pausada. Conserva tu progreso, pero no puedes avanzar hasta reanudarla.",
+                stringResource(R.string.path_paused_body),
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextPrimary
             )
@@ -350,7 +360,7 @@ private fun PausedCard(resuming: Boolean, online: Boolean, onResume: () -> Unit)
                 colors = ButtonDefaults.buttonColors(containerColor = Warning),
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 48.dp)
             ) {
-                Text(if (resuming) "Reanudando…" else "Reanudar ruta")
+                Text(stringResource(if (resuming) R.string.path_resuming else R.string.path_resume))
             }
         }
     }
@@ -362,7 +372,7 @@ private fun NodeContent(node: PathNode, nodes: List<PathNode>, isNext: Boolean, 
         node.status == "Completed" -> {
             Text(node.skillName, style = MaterialTheme.typography.titleSmall, color = TextPrimary)
             Text(
-                if (node.completedByCertificate) "Completado · con certificado" else "Completado",
+                stringResource(if (node.completedByCertificate) R.string.path_node_completed_certificate else R.string.common_completed),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = Success
@@ -379,7 +389,7 @@ private fun NodeContent(node: PathNode, nodes: List<PathNode>, isNext: Boolean, 
             ) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        StatePill("Siguiente paso", SkillBlueDark, SkillBlueContainer)
+                        StatePill(stringResource(R.string.path_next_step), SkillBlueDark, SkillBlueContainer)
                         Text(
                             node.skillName,
                             style = MaterialTheme.typography.titleSmall,
@@ -387,11 +397,13 @@ private fun NodeContent(node: PathNode, nodes: List<PathNode>, isNext: Boolean, 
                             modifier = Modifier.padding(top = 8.dp)
                         )
                         Text(
-                            when {
-                                paused -> "Reanuda la ruta para continuar"
-                                node.linkedCertificateId == null -> "Sube tu certificado para empezar"
-                                else -> "Certificado vinculado · rinde el quiz o el proyecto"
-                            },
+                            stringResource(
+                                when {
+                                    paused -> R.string.path_next_paused
+                                    node.linkedCertificateId == null -> R.string.path_next_upload
+                                    else -> R.string.path_next_assess
+                                }
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )
@@ -403,31 +415,33 @@ private fun NodeContent(node: PathNode, nodes: List<PathNode>, isNext: Boolean, 
 
         node.status == "Available" -> {
             Text(node.skillName, style = MaterialTheme.typography.titleSmall, color = TextPrimary)
-            Text("Disponible", style = MaterialTheme.typography.labelMedium, color = SkillBlue)
+            Text(stringResource(R.string.path_node_available), style = MaterialTheme.typography.labelMedium, color = SkillBlue)
         }
 
         else -> {
             Text(node.skillName, style = MaterialTheme.typography.titleSmall, color = TextSecondary)
-            Text(lockedReason(node, nodes), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+            Text(lockedReason(rememberTexts(), node, nodes), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
         }
     }
 }
 
 /**
- * Why a node is locked: its prerequisites named by their node in this path ("requiere el nodo 3",
- * "requiere los nodos 2 y 4"); a prerequisite outside the path is named by its skill tag.
+ * Why a node is locked: its prerequisites named by their node in this path ("requires node 3",
+ * "requires nodes 2 and 4"); a prerequisite outside the path is named by its skill tag.
  */
-internal fun lockedReason(node: PathNode, nodes: List<PathNode>): String {
+internal fun lockedReason(texts: Texts, node: PathNode, nodes: List<PathNode>): String {
     val required = node.prerequisiteSkillTags.orEmpty().filter { it.isNotBlank() }
-    if (required.isEmpty()) return "Bloqueado"
+    if (required.isEmpty()) return texts.get(R.string.common_locked)
     val orders = required.mapNotNull { tag -> nodes.firstOrNull { it.skillTag == tag }?.order }.sorted()
     val outside = required.filter { tag -> nodes.none { it.skillTag == tag } }
     val parts = mutableListOf<String>()
     when (orders.size) {
         0 -> {}
-        1 -> parts += "el nodo ${orders.single()}"
-        else -> parts += "los nodos ${orders.dropLast(1).joinToString(", ")} y ${orders.last()}"
+        1 -> parts += texts.get(R.string.path_locked_node, orders.single())
+        else -> parts += texts.get(
+            R.string.path_locked_nodes, orders.dropLast(1).joinToString(", "), orders.last()
+        )
     }
     parts += outside
-    return "Bloqueado · requiere ${parts.joinToString(", ")}"
+    return texts.get(R.string.path_locked_requires, parts.joinToString(", "))
 }

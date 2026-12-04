@@ -14,6 +14,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.innovify.skillswap.R
 import com.innovify.skillswap.assessment.application.MiniProjectViewModel
 import com.innovify.skillswap.assessment.application.QuizViewModel
 import com.innovify.skillswap.assessment.application.VerificationCaseViewModel
@@ -72,7 +73,11 @@ fun NavSkillSwap(
                 val sent = quizViewModel.resendPending(context)
                 if (sent > 0) {
                     withContext(Dispatchers.Main) {
-                        Toast.makeText(context, "Se enviaron $sent quiz pendientes", Toast.LENGTH_LONG).show()
+                        Toast.makeText(
+                            context,
+                            context.resources.getQuantityString(R.plurals.quiz_pending_sent, sent, sent),
+                            Toast.LENGTH_LONG
+                        ).show()
                     }
                 }
             }

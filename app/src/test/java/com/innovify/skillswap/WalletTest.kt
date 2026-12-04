@@ -3,6 +3,8 @@ package com.innovify.skillswap
 import com.google.gson.Gson
 import com.innovify.skillswap.reputation.domain.CreditTransaction
 import com.innovify.skillswap.reputation.domain.Wallet
+import com.innovify.skillswap.reputation.presentation.transactionTitle
+import com.innovify.skillswap.reputation.presentation.transactionTypeLabel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -21,7 +23,8 @@ class WalletTest {
         val earned = transaction("Earned", 40)
         assertTrue(earned.isEarned())
         assertEquals("+40", earned.signedAmount())
-        assertEquals("Ganado", earned.typeLabel())
+        assertEquals("Ganado", transactionTypeLabel(es, earned))
+        assertEquals("Earned", transactionTypeLabel(en, earned))
     }
 
     @Test
@@ -29,7 +32,21 @@ class WalletTest {
         val redeemed = transaction("Redeemed", 200)
         assertFalse(redeemed.isEarned())
         assertEquals("\u2212200", redeemed.signedAmount())
-        assertEquals("Canjeado", redeemed.typeLabel())
+        assertEquals("Canjeado", transactionTypeLabel(es, redeemed))
+        assertEquals("Redeemed", transactionTypeLabel(en, redeemed))
+    }
+
+    private val en = ResourceTexts.english
+    private val es = ResourceTexts.spanish
+
+    private fun CreditTransaction.title(): String = transactionTitle(es, this)
+
+    @Test
+    fun title_is_built_in_english_by_default() {
+        val case = transaction("Earned", 25).copy(relatedCaseId = 1)
+        val badge = transaction("Redeemed", 200).copy(redemptionItem = "Badge")
+        assertEquals("Case #1 resolved", transactionTitle(en, case))
+        assertEquals("Redeemed: Badge", transactionTitle(en, badge))
     }
 
     @Test

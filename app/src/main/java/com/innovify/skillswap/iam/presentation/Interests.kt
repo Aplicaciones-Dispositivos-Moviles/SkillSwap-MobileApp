@@ -26,9 +26,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
+import com.innovify.skillswap.R
+import com.innovify.skillswap.iam.domain.InterestProblem
 import com.innovify.skillswap.iam.domain.MAX_INTERESTS
 import com.innovify.skillswap.iam.domain.MAX_INTEREST_LENGTH
 import com.innovify.skillswap.iam.domain.cleanInterest
@@ -69,7 +74,12 @@ fun Interests(viewModel: InterestsViewModel, context: Context, nav: NavHostContr
     fun add() {
         val error = interestError(topics, input)
         if (error != null) {
-            inputError = error
+            inputError = when (error) {
+                InterestProblem.Blank -> context.getString(R.string.interests_error_blank)
+                InterestProblem.TooLong -> context.getString(R.string.interests_max_length, MAX_INTEREST_LENGTH)
+                InterestProblem.TooMany -> context.getString(R.string.interests_error_too_many, MAX_INTERESTS)
+                InterestProblem.Duplicated -> context.getString(R.string.interests_error_duplicated)
+            }
         } else {
             topics = topics + cleanInterest(input)
             input = ""
@@ -83,12 +93,12 @@ fun Interests(viewModel: InterestsViewModel, context: Context, nav: NavHostContr
             .verticalScroll(rememberScrollState())
             .padding(top = 40.dp, bottom = 32.dp, start = 16.dp, end = 24.dp)
     ) {
-        ScreenTopBar(title = "Mis intereses", onBack = { nav.popBackStack() })
+        ScreenTopBar(title = stringResource(R.string.profile_my_interests), onBack = { nav.popBackStack() })
         OfflineBanner(viewModel.connectivity, viewModel.showingCache)
 
         Column(modifier = Modifier.padding(start = 8.dp)) {
             Text(
-                text = "Cuéntanos qué quieres aprender. Usamos tus temas para recomendarte habilidades.",
+                text = stringResource(R.string.interests_intro),
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextSecondary
             )
@@ -101,11 +111,13 @@ fun Interests(viewModel: InterestsViewModel, context: Context, nav: NavHostContr
             ) {
                 OutlinedTextField(
                     value = input,
-                    label = { Text(text = "Tema (${topics.size}/$MAX_INTERESTS)") },
+                    label = { Text(text = stringResource(R.string.interests_topic_label, topics.size, MAX_INTERESTS)) },
                     singleLine = true,
                     enabled = !saving && !loading,
                     isError = inputError != null,
-                    supportingText = { Text(text = inputError ?: "Máximo $MAX_INTEREST_LENGTH caracteres") },
+                    supportingText = {
+                        Text(text = inputError ?: stringResource(R.string.interests_max_length, MAX_INTEREST_LENGTH))
+                    },
                     onValueChange = {
                         input = it
                         inputError = null
@@ -118,14 +130,18 @@ fun Interests(viewModel: InterestsViewModel, context: Context, nav: NavHostContr
                     modifier = Modifier
                         .padding(start = 8.dp, top = 8.dp)
                         .height(52.dp)
-                ) { Text(text = "Agregar") }
+                ) { Text(text = stringResource(R.string.interests_add)) }
             }
 
             if (loading) {
-                Text(text = "Cargando tus intereses…", color = TextSecondary, modifier = Modifier.padding(top = 8.dp))
+                Text(
+                    text = stringResource(R.string.interests_loading),
+                    color = TextSecondary,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
             } else if (topics.isEmpty()) {
                 Text(
-                    text = "Agrega al menos un tema.",
+                    text = stringResource(R.string.interests_add_one),
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary,
                     modifier = Modifier.padding(top = 8.dp)
@@ -137,8 +153,13 @@ fun Interests(viewModel: InterestsViewModel, context: Context, nav: NavHostContr
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(text = topic, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                    TextButton(enabled = !saving, onClick = { topics = topics - topic }) {
-                        Text(text = "Quitar", color = Error)
+                    val removeLabel = stringResource(R.string.interests_remove_topic, topic)
+                    TextButton(
+                        enabled = !saving,
+                        onClick = { topics = topics - topic },
+                        modifier = Modifier.semantics { contentDescription = removeLabel }
+                    ) {
+                        Text(text = stringResource(R.string.interests_remove), color = Error)
                     }
                 }
                 HorizontalDivider(color = NeutralBorder)
@@ -146,7 +167,7 @@ fun Interests(viewModel: InterestsViewModel, context: Context, nav: NavHostContr
 
             OutlinedTextField(
                 value = description,
-                label = { Text(text = "Descripción (opcional)") },
+                label = { Text(text = stringResource(R.string.interests_description)) },
                 enabled = !saving && !loading,
                 minLines = 3,
                 onValueChange = { description = it },
@@ -164,7 +185,7 @@ fun Interests(viewModel: InterestsViewModel, context: Context, nav: NavHostContr
                         withContext(Dispatchers.Main) {
                             saving = false
                             if (ok) {
-                                Toast.makeText(context, "Intereses guardados", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, context.getString(R.string.interests_saved), Toast.LENGTH_SHORT).show()
                                 nav.popBackStack()
                             } else {
                                 Toast.makeText(context, viewModel.errorMessage, Toast.LENGTH_LONG).show()
@@ -178,11 +199,13 @@ fun Interests(viewModel: InterestsViewModel, context: Context, nav: NavHostContr
                     .height(52.dp)
             ) {
                 Text(
-                    text = when {
-                        saving -> "Guardando…"
-                        !viewModel.connectivity.isOnline -> "Necesitas internet para guardar"
-                        else -> "Guardar intereses"
-                    }
+                    text = stringResource(
+                        when {
+                            saving -> R.string.common_saving
+                            !viewModel.connectivity.isOnline -> R.string.common_needs_internet_to_save
+                            else -> R.string.interests_save
+                        }
+                    )
                 )
             }
         }

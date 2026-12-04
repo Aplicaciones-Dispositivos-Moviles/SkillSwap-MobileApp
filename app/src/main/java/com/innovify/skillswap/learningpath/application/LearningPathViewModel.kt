@@ -1,9 +1,11 @@
 package com.innovify.skillswap.learningpath.application
 
 import android.content.Context
+import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.innovify.skillswap.R
 import com.innovify.skillswap.learningpath.domain.DeclareGoalRequest
 import com.innovify.skillswap.learningpath.domain.LearningPath
 import com.innovify.skillswap.learningpath.domain.PathNode
@@ -42,7 +44,7 @@ class LearningPathViewModel(
     suspend fun loadPath(context: Context): Boolean {
         val studentId = session.user?.id ?: return false
         if (!connectivity.isOnline) {
-            return loadPathFromCache(context, studentId, "Sin conexión y no hay una ruta guardada en el teléfono")
+            return loadPathFromCache(context, studentId, text(R.string.path_error_offline_no_cache))
         }
         return try {
             val response = learningPathApi.getLearningPaths(studentId)
@@ -64,16 +66,16 @@ class LearningPathViewModel(
             } else if (response.code() == 401) {
                 // El token venció: se cierra la sesión y la app vuelve al Login
                 session.signOut(context)
-                errorMessage = "Tu sesión venció. Inicia sesión de nuevo"
+                errorMessage = text(R.string.error_session_expired)
                 false
             } else if (response.code() >= 500) {
-                loadPathFromCache(context, studentId, "No se pudo cargar la ruta (${response.code()})")
+                loadPathFromCache(context, studentId, text(R.string.path_error_load_code, response.code()))
             } else {
-                errorMessage = "No se pudo cargar la ruta (${response.code()})"
+                errorMessage = text(R.string.path_error_load_code, response.code())
                 false
             }
         } catch (e: Exception) {
-            loadPathFromCache(context, studentId, "No se pudo conectar con el servidor")
+            loadPathFromCache(context, studentId, text(R.string.error_server_unreachable))
         }
     }
 
@@ -111,19 +113,19 @@ class LearningPathViewModel(
                 skillOptions = body.sortedByDescending { it.affinity }
                 true
             } else if (response.isSuccessful) {
-                errorMessage = "No encontramos habilidades para esta meta. Cuéntanos qué quieres construir o para qué trabajo"
+                errorMessage = text(R.string.goal_error_no_skills)
                 false
             } else {
                 errorMessage = when (response.code()) {
-                    400 -> "Escribe tu meta (máximo 500 caracteres)"
-                    409 -> messageFrom(response, "Ya demostraste las habilidades de esta meta. Prueba con una meta más avanzada")
-                    422 -> messageFrom(response, "No encontramos habilidades para esta meta. Cuéntanos qué quieres construir o para qué trabajo")
-                    else -> messageFrom(response, "No se pudo interpretar tu meta (${response.code()})")
+                    400 -> text(R.string.goal_error_blank)
+                    409 -> messageFrom(response, text(R.string.goal_error_already_proven))
+                    422 -> messageFrom(response, text(R.string.goal_error_no_skills))
+                    else -> messageFrom(response, text(R.string.goal_error_code, response.code()))
                 }
                 false
             }
         } catch (e: Exception) {
-            errorMessage = "No se pudo conectar con el servidor"
+            errorMessage = text(R.string.error_server_unreachable)
             false
         }
     }
@@ -149,17 +151,17 @@ class LearningPathViewModel(
                 errorMessage = when (response.code()) {
                     409 -> {
                         // 409 PlanLimitReached: la pantalla muestra una tarjeta con "Ver mi plan" en vez de un Toast
-                        val message = messageFrom(response, "Alcanzaste el límite de rutas de tu plan")
+                        val message = messageFrom(response, text(R.string.goal_error_plan_limit))
                         subscription.planLimitMessage = message
                         message
                     }
-                    422 -> messageFrom(response, "No encontramos habilidades para esta meta")
-                    else -> messageFrom(response, "No se pudo crear la ruta (${response.code()})")
+                    422 -> messageFrom(response, text(R.string.goal_error_no_skills_short))
+                    else -> messageFrom(response, text(R.string.goal_error_create_code, response.code()))
                 }
                 false
             }
         } catch (e: Exception) {
-            errorMessage = "No se pudo conectar con el servidor"
+            errorMessage = text(R.string.error_server_unreachable)
             false
         }
     }
@@ -182,23 +184,23 @@ class LearningPathViewModel(
     suspend fun loadMyPaths(): Boolean {
         val studentId = session.user?.id
         if (studentId == null) {
-            errorMessage = "Inicia sesión para ver tus rutas"
+            errorMessage = text(R.string.my_paths_error_signed_out)
             return false
         }
         if (!connectivity.isOnline) {
-            errorMessage = "Necesitas internet para ver tus rutas"
+            errorMessage = text(R.string.my_paths_error_offline)
             return false
         }
         try {
             val response = learningPathApi.getLearningPaths(studentId)
             val body = response.body()
             if (!response.isSuccessful || body == null) {
-                errorMessage = messageFrom(response, "No se pudieron cargar tus rutas (${response.code()})")
+                errorMessage = messageFrom(response, text(R.string.my_paths_error_code, response.code()))
                 return false
             }
             myPaths = body
         } catch (e: Exception) {
-            errorMessage = "No se pudo conectar con el servidor"
+            errorMessage = text(R.string.error_server_unreachable)
             return false
         }
         return subscription.loadPlan()
@@ -213,17 +215,17 @@ class LearningPathViewModel(
     }
 
     suspend fun pausePath(pathId: Int): Boolean {
-        return changePath("No se pudo pausar la ruta") { learningPathApi.pausePath(pathId) }
+        return changePath(R.string.my_paths_error_pause_code) { learningPathApi.pausePath(pathId) }
     }
 
     suspend fun resumePath(pathId: Int): Boolean {
-        return changePath("No se pudo reanudar la ruta") { learningPathApi.resumePath(pathId) }
+        return changePath(R.string.my_paths_error_resume_code) { learningPathApi.resumePath(pathId) }
     }
 
     // Pausa o reanuda y deja al día la lista y la ruta que se está mostrando
-    private suspend fun changePath(failure: String, call: suspend () -> Response<LearningPath>): Boolean {
+    private suspend fun changePath(@StringRes failure: Int, call: suspend () -> Response<LearningPath>): Boolean {
         if (!connectivity.isOnline) {
-            errorMessage = "Necesitas internet para cambiar tus rutas"
+            errorMessage = text(R.string.my_paths_error_change_offline)
             return false
         }
         return try {
@@ -235,15 +237,15 @@ class LearningPathViewModel(
                 true
             } else {
                 errorMessage = when (response.code()) {
-                    403 -> "Esta ruta no es tuya"
-                    404 -> "No encontramos la ruta"
-                    409 -> messageFrom(response, "Tu plan no permite este cambio")
-                    else -> messageFrom(response, "$failure (${response.code()})")
+                    403 -> text(R.string.my_paths_error_not_yours)
+                    404 -> text(R.string.my_paths_error_not_found)
+                    409 -> messageFrom(response, text(R.string.my_paths_error_plan))
+                    else -> messageFrom(response, text(failure, response.code()))
                 }
                 false
             }
         } catch (e: Exception) {
-            errorMessage = "No se pudo conectar con el servidor"
+            errorMessage = text(R.string.error_server_unreachable)
             false
         }
     }

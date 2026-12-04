@@ -37,10 +37,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
+import com.innovify.skillswap.R
+import com.innovify.skillswap.shared.application.Texts
+import com.innovify.skillswap.shared.presentation.components.rememberTexts
 import com.innovify.skillswap.assessment.application.QuizViewModel
 import com.innovify.skillswap.learningpath.application.LearningPathViewModel
 import com.innovify.skillswap.shared.presentation.components.OfflineBanner
@@ -163,8 +167,9 @@ fun Quiz(
     FlowScaffold(
         topBar = {
             FlowTopBar(
-                title = if (quiz != null && ready) "Quiz · ${quiz.skillName}" else "Quiz",
-                subtitle = if (ready) "Respondidas $answered de $total" else null,
+                title = if (quiz != null && ready) stringResource(R.string.quiz_title_skill, quiz.skillName)
+                else stringResource(R.string.quiz_title),
+                subtitle = if (ready) stringResource(R.string.quiz_answered, answered, total) else null,
                 close = true,
                 onBack = { nav.popBackStack() }
             )
@@ -175,21 +180,21 @@ fun Quiz(
                     val isLast = current == total - 1
                     if (isLast && !canSubmitQuiz(viewModel.answers)) {
                         Text(
-                            text = "Responde todas las preguntas para enviar (faltan ${total - answered}).",
+                            text = stringResource(R.string.quiz_answer_all, total - answered),
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         SecondaryActionButton(
-                            text = "Anterior",
+                            text = stringResource(R.string.quiz_previous),
                             enabled = current > 0 && !sending,
                             onClick = { page = current - 1 },
                             modifier = Modifier.weight(1f)
                         )
                         if (isLast) {
                             PrimaryActionButton(
-                                text = if (sending) "Enviando…" else "Enviar respuestas",
+                                text = stringResource(if (sending) R.string.common_sending else R.string.quiz_send),
                                 enabled = canSubmitQuiz(viewModel.answers) && !sending,
                                 loading = sending,
                                 onClick = { submit() },
@@ -197,7 +202,7 @@ fun Quiz(
                             )
                         } else {
                             PrimaryActionButton(
-                                text = "Siguiente",
+                                text = stringResource(R.string.common_next),
                                 onClick = { page = current + 1 },
                                 modifier = Modifier.weight(1.4f)
                             )
@@ -207,11 +212,13 @@ fun Quiz(
                 if (status == "Pending") {
                     val online = viewModel.connectivity.isOnline
                     PrimaryActionButton(
-                        text = when {
-                            retrying -> "Enviando…"
-                            !online -> "Necesitas internet para enviar"
-                            else -> "Reenviar ahora"
-                        },
+                        text = stringResource(
+                            when {
+                                retrying -> R.string.common_sending
+                                !online -> R.string.quiz_send_offline
+                                else -> R.string.quiz_resend_now
+                            }
+                        ),
                         enabled = online && !retrying,
                         loading = retrying,
                         onClick = { retry() }
@@ -233,7 +240,7 @@ fun Quiz(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 48.dp)
-                        ) { Text(text = "Descartar este intento y pedir otro quiz") }
+                        ) { Text(text = stringResource(R.string.quiz_discard)) }
                     }
                 }
             }
@@ -242,12 +249,12 @@ fun Quiz(
         OfflineBanner(viewModel.connectivity, viewModel.showingCache)
 
         if (loading) {
-            FlowLoading("Preparando el quiz… (la IA puede tardar unos segundos)")
+            FlowLoading(stringResource(R.string.quiz_preparing))
             return@FlowScaffold
         }
         if (!ready || quiz == null) {
             Text(
-                text = quizUnavailableMessage(viewModel.connectivity.isOnline),
+                text = quizUnavailableMessage(rememberTexts(), viewModel.connectivity.isOnline),
                 style = MaterialTheme.typography.bodyLarge
             )
             return@FlowScaffold
@@ -258,7 +265,7 @@ fun Quiz(
         // Pregunta n de N + indicador de guardado
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
             Text(
-                text = "Pregunta ${current + 1} de $total",
+                text = stringResource(R.string.quiz_question_of, current + 1, total),
                 style = MaterialTheme.typography.titleMedium,
                 color = TextPrimary,
                 modifier = Modifier.weight(1f)
@@ -266,7 +273,7 @@ fun Quiz(
             if (status == "Draft") {
                 Icon(FlowIcons.CloudDone, contentDescription = null, tint = Success, modifier = Modifier.size(18.dp))
                 Text(
-                    text = "Guardado",
+                    text = stringResource(R.string.quiz_saved),
                     style = MaterialTheme.typography.labelLarge,
                     color = Success,
                     modifier = Modifier.padding(start = 6.dp)
@@ -282,6 +289,9 @@ fun Quiz(
                 .padding(top = 4.dp)
         ) {
             viewModel.answers.forEachIndexed { index, answer ->
+                val questionLabel = stringResource(
+                    if (answer >= 0) R.string.quiz_question_answered else R.string.quiz_question_unanswered, index + 1
+                )
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
@@ -289,7 +299,7 @@ fun Quiz(
                         .height(32.dp)
                         .clickable(role = Role.Tab) { page = index }
                         .semantics {
-                            contentDescription = "Pregunta ${index + 1}" + if (answer >= 0) ", respondida" else ", sin responder"
+                            contentDescription = questionLabel
                         }
                 ) {
                     Box(
@@ -313,11 +323,13 @@ fun Quiz(
             val online = viewModel.connectivity.isOnline
             InfoCard(
                 icon = FlowIcons.CloudDone,
-                body = when {
-                    retrying -> "Enviando tus respuestas…"
-                    online -> "Tus respuestas están guardadas en tu teléfono, pero todavía no se calificaron."
-                    else -> "Respuestas guardadas en tu teléfono. Se enviarán cuando haya internet."
-                },
+                body = stringResource(
+                    when {
+                        retrying -> R.string.quiz_sending_answers
+                        online -> R.string.quiz_pending_online
+                        else -> R.string.quiz_pending_offline
+                    }
+                ),
                 tint = Warning,
                 container = WarningContainer,
                 modifier = Modifier.padding(top = 12.dp)
@@ -401,12 +413,11 @@ private fun OptionCard(letter: String, text: String, selected: Boolean, enabled:
                 .padding(horizontal = 14.dp)
         )
         if (selected) {
-            Icon(Icons.Filled.CheckCircle, contentDescription = "Elegida", tint = SkillBlueDark, modifier = Modifier.size(24.dp))
+            Icon(Icons.Filled.CheckCircle, contentDescription = stringResource(R.string.quiz_option_chosen), tint = SkillBlueDark, modifier = Modifier.size(24.dp))
         }
     }
 }
 
 // Why the quiz could not be opened: without internet a new quiz cannot be generated, so say that plainly.
-fun quizUnavailableMessage(isOnline: Boolean): String =
-    if (isOnline) "No se pudo abrir el quiz de este nodo."
-    else "Necesitas conexión a internet para abrir este quiz. Conéctate y vuelve a intentarlo."
+fun quizUnavailableMessage(texts: Texts, isOnline: Boolean): String =
+    texts.get(if (isOnline) R.string.quiz_unavailable_online else R.string.quiz_unavailable_offline)

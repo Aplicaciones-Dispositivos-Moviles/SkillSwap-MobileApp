@@ -12,8 +12,9 @@ import com.innovify.skillswap.iam.domain.interestError
 import com.innovify.skillswap.subscription.domain.isCancelled
 import com.innovify.skillswap.assessment.domain.isHttpUrl
 import com.innovify.skillswap.subscription.domain.isPremium
-import com.innovify.skillswap.subscription.domain.label
-import com.innovify.skillswap.subscription.domain.totalRoutesLabel
+import com.innovify.skillswap.iam.domain.InterestProblem
+import com.innovify.skillswap.subscription.presentation.reviewDeadlineLabel
+import com.innovify.skillswap.subscription.presentation.totalRoutesLabel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -21,6 +22,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlanAndProfileTest {
+
+    private val en = ResourceTexts.english
+    private val es = ResourceTexts.spanish
+
+    private fun ReviewDeadline.label(): String = reviewDeadlineLabel(es, this)
+
+    private fun PlanLimits.totalRoutesLabel(): String = totalRoutesLabel(es, this)
 
     @Test
     fun free_plan_parses_from_backend_json() {
@@ -31,6 +39,7 @@ class PlanAndProfileTest {
         assertNull(plan.subscription)
         assertEquals("3", plan.limits.totalRoutesLabel())
         assertEquals("5 días hábiles", plan.limits.reviewDeadline?.label())
+        assertEquals("5 business days", reviewDeadlineLabel(en, plan.limits.reviewDeadline!!))
     }
 
     @Test
@@ -52,16 +61,19 @@ class PlanAndProfileTest {
         assertEquals("1 hora", ReviewDeadline(1, "Hours").label())
         assertEquals("1 día hábil", ReviewDeadline(1, "BusinessDays").label())
         assertEquals("Sin límite", PlanLimits(1, null, 1, null).totalRoutesLabel())
+        assertEquals("1 hour", reviewDeadlineLabel(en, ReviewDeadline(1, "Hours")))
+        assertEquals("24 hours", reviewDeadlineLabel(en, ReviewDeadline(24, "Hours")))
+        assertEquals("No limit", totalRoutesLabel(en, PlanLimits(1, null, 1, null)))
     }
 
     @Test
     fun interests_are_cleaned_and_validated() {
         assertEquals("machine learning", cleanInterest("  machine   learning "))
-        assertEquals("Escribe un tema", interestError(emptyList(), "   "))
-        assertEquals("Ya agregaste ese tema", interestError(listOf("Kotlin"), " kotlin "))
-        assertEquals("Máximo 60 caracteres", interestError(emptyList(), "a".repeat(61)))
+        assertEquals(InterestProblem.Blank, interestError(emptyList(), "   "))
+        assertEquals(InterestProblem.Duplicated, interestError(listOf("Kotlin"), " kotlin "))
+        assertEquals(InterestProblem.TooLong, interestError(emptyList(), "a".repeat(61)))
         assertNull(interestError(emptyList(), "a".repeat(60)))
-        assertEquals("Máximo 10 temas", interestError(List(10) { "tema$it" }, "otro"))
+        assertEquals(InterestProblem.TooMany, interestError(List(10) { "tema$it" }, "otro"))
         assertNull(interestError(List(9) { "tema$it" }, "otro"))
     }
 

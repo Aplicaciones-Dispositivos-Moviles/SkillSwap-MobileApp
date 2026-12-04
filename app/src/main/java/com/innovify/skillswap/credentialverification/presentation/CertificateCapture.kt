@@ -45,11 +45,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
+import com.innovify.skillswap.R
+import com.innovify.skillswap.shared.application.texts
+import com.innovify.skillswap.shared.presentation.components.rememberTexts
 import com.innovify.skillswap.credentialverification.application.CertificateViewModel
 import com.innovify.skillswap.credentialverification.domain.CertificateField
 import com.innovify.skillswap.credentialverification.domain.CertificateForm
@@ -138,7 +142,7 @@ fun CertificateCapture(
             if (text == null) {
                 ocrFailed = true
                 Toast.makeText(
-                    context, "No se pudo leer el texto. Completa los datos a mano", Toast.LENGTH_LONG
+                    context, context.getString(R.string.certificate_ocr_failed), Toast.LENGTH_LONG
                 ).show()
             } else {
                 ocrText = text
@@ -175,7 +179,7 @@ fun CertificateCapture(
         if (granted) {
             openCamera()
         } else {
-            Toast.makeText(context, "Se necesita el permiso de cámara para tomar la foto", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, context.getString(R.string.certificate_camera_permission), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -202,9 +206,10 @@ fun CertificateCapture(
     fun send(uri: Uri) {
         missing = CertificateForm.missingFields(institution, course, issueDate)
         if (missing.isNotEmpty()) {
-            Toast.makeText(context, "Completa los datos marcados en rojo", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.certificate_fill_missing), Toast.LENGTH_SHORT).show()
             return
         }
+        val texts = context.texts()
         sending = true
         resultText = ""
         uploaded = false
@@ -232,21 +237,21 @@ fun CertificateCapture(
                 viewModel.errorMessage
             } else if (!online) {
                 // T49: sin internet el certificado queda pendiente (el reenvío es T51)
-                "Sin conexión.\nEl certificado quedó guardado en tu teléfono " +
-                    "y se enviará cuando vuelva internet."
+                texts.get(R.string.certificate_result_offline)
             } else if (!uploadedNow) {
-                viewModel.errorMessage + "\nEl certificado quedó guardado en tu teléfono."
+                viewModel.errorMessage + "\n" + texts.get(R.string.certificate_result_saved_locally)
             } else {
                 val cert = viewModel.certificate
-                val summary = "Certificado registrado.\nEstado: ${certificateStatusLabel(cert?.status)}" +
-                    "\nRiesgo: ${riskLevelLabel(cert?.riskLevel)}"
+                val summary = texts.get(
+                    R.string.certificate_result_registered,
+                    certificateStatusLabel(texts, cert?.status), riskLevelLabel(texts, cert?.riskLevel)
+                )
                 val ok = node != null && viewModel.linkCertificate(node.id)
                 linkedNow = ok
                 if (ok) {
                     val link = viewModel.certificateLink
-                    summary + "\n\nCubre la habilidad del nodo " +
-                        "(afinidad ${"%.2f".format(link?.affinity ?: 0.0)})." +
-                        if (link?.assessmentEnabled == true) "\nYa puedes rendir el quiz." else ""
+                    summary + "\n\n" + texts.get(R.string.certificate_result_covers, link?.affinity ?: 0.0) +
+                        if (link?.assessmentEnabled == true) "\n" + texts.get(R.string.certificate_result_quiz_ready) else ""
                 } else {
                     summary + "\n\n" + viewModel.errorMessage
                 }
@@ -266,15 +271,17 @@ fun CertificateCapture(
 
     // ---------------------------------------------------------------- PANTALLA
     FlowScaffold(
-        topBar = { FlowTopBar(title = "Subir certificado", close = true, onBack = { nav.popBackStack() }) },
+        topBar = {
+            FlowTopBar(title = stringResource(R.string.certificates_upload), close = true, onBack = { nav.popBackStack() })
+        },
         bottomBar = if (uri == null || reading) null else {
             {
                 if (linked == true && !sending) {
                     // El certificado ya quedó vinculado: se vuelve al nodo, que ahora habilita el quiz
-                    PrimaryActionButton(text = "Volver al nodo", onClick = { nav.popBackStack() })
+                    PrimaryActionButton(text = stringResource(R.string.certificate_back_to_node), onClick = { nav.popBackStack() })
                 } else {
                     PrimaryActionButton(
-                        text = if (sending) "Enviando…" else "Enviar certificado",
+                        text = stringResource(if (sending) R.string.common_sending else R.string.certificate_send),
                         enabled = !sending,
                         loading = sending,
                         onClick = { send(uri) }
@@ -287,23 +294,26 @@ fun CertificateCapture(
 
         if (uri == null) {
             // Todavía no hay certificado: se elige de dónde viene
-            FlowHeadline(title = "Agrega tu certificado", subtitle = "Habilidad: ${node?.skillName ?: "—"}")
+            FlowHeadline(
+                title = stringResource(R.string.node_add_certificate),
+                subtitle = stringResource(R.string.node_skill, node?.skillName ?: "—")
+            )
             Row(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.padding(top = 24.dp)
             ) {
                 ActionTile(
                     icon = FlowIcons.Camera,
-                    title = "Tomar foto",
-                    subtitle = "Certificado impreso o en otra pantalla",
+                    title = stringResource(R.string.certificate_take_photo),
+                    subtitle = stringResource(R.string.certificate_take_photo_hint),
                     enabled = !busy,
                     onClick = { requestCamera() },
                     modifier = Modifier.weight(1f)
                 )
                 ActionTile(
                     icon = FlowIcons.Upload,
-                    title = "Subir archivo",
-                    subtitle = "PDF, JPG o PNG",
+                    title = stringResource(R.string.certificate_upload_file),
+                    subtitle = stringResource(R.string.certificate_upload_file_hint),
                     enabled = !busy,
                     onClick = { openFilePicker() },
                     modifier = Modifier.weight(1f)
@@ -311,23 +321,26 @@ fun CertificateCapture(
             }
             InfoCard(
                 icon = FlowIcons.Verified,
-                title = "Certificados aceptados",
-                body = "Coursera, edX, DataCamp, Platzi o constancias universitarias que cubran " +
-                    "${node?.skillName ?: "esta habilidad"}.",
+                title = stringResource(R.string.certificate_accepted_title),
+                body = stringResource(
+                    R.string.certificate_accepted_body, node?.skillName ?: stringResource(R.string.certificate_this_skill)
+                ),
                 modifier = Modifier.padding(top = 12.dp)
             )
-            PrivacyNote("El texto se lee en tu dispositivo con ML Kit. Tu certificado no se muestra a otros estudiantes.")
+            PrivacyNote(stringResource(R.string.certificate_privacy_note))
             return@FlowScaffold
         }
 
         FlowHeadline(
-            title = when {
-                busy -> "Verificando tu certificado"
-                resultText.isEmpty() -> "Revisa los datos leídos"
-                else -> "Resultado de la verificación"
-            },
-            subtitle = if (reading) "Lo leemos en tu dispositivo con ML Kit. Toma unos segundos."
-            else "Habilidad: ${node?.skillName ?: "—"}"
+            title = stringResource(
+                when {
+                    busy -> R.string.certificate_verifying
+                    resultText.isEmpty() -> R.string.certificate_review_data
+                    else -> R.string.certificate_result_title
+                }
+            ),
+            subtitle = if (reading) stringResource(R.string.certificate_reading_hint)
+            else stringResource(R.string.node_skill, node?.skillName ?: "—")
         )
 
         // Vista previa sobre un fondo gris, como la tarjeta del mock-up
@@ -342,7 +355,7 @@ fun CertificateCapture(
             if (preview != null) {
                 Image(
                     bitmap = preview.asImageBitmap(),
-                    contentDescription = "Vista previa del certificado",
+                    contentDescription = stringResource(R.string.certificate_preview),
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -354,7 +367,7 @@ fun CertificateCapture(
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
                     Icon(FlowIcons.Document, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(40.dp))
                     Text(
-                        text = "Archivo seleccionado",
+                        text = stringResource(R.string.certificate_file_selected),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary,
                         modifier = Modifier.padding(top = 8.dp)
@@ -376,7 +389,7 @@ fun CertificateCapture(
                     .height(48.dp)
             ) {
                 Icon(FlowIcons.Camera, contentDescription = null, modifier = Modifier.size(18.dp))
-                Text(text = "Tomar otra foto", modifier = Modifier.padding(start = 6.dp), maxLines = 1)
+                Text(text = stringResource(R.string.certificate_another_photo), modifier = Modifier.padding(start = 6.dp), maxLines = 1)
             }
             OutlinedButton(
                 enabled = !busy,
@@ -386,15 +399,15 @@ fun CertificateCapture(
                     .height(48.dp)
             ) {
                 Icon(FlowIcons.Upload, contentDescription = null, modifier = Modifier.size(18.dp))
-                Text(text = "Otro archivo", modifier = Modifier.padding(start = 6.dp), maxLines = 1)
+                Text(text = stringResource(R.string.certificate_another_file), modifier = Modifier.padding(start = 6.dp), maxLines = 1)
             }
         }
 
         if (!reading) {
-            SectionHeader(title = "Revisa los datos leídos y corrígelos si hace falta")
+            SectionHeader(title = stringResource(R.string.certificate_review_fields))
             OutlinedTextField(
                 value = institution,
-                label = { Text(text = "Institución") },
+                label = { Text(text = stringResource(R.string.certificate_institution)) },
                 enabled = !sending,
                 isError = CertificateField.Institution in missing,
                 supportingText = fieldError(CertificateField.Institution, missing),
@@ -407,7 +420,7 @@ fun CertificateCapture(
             )
             OutlinedTextField(
                 value = course,
-                label = { Text(text = "Curso") },
+                label = { Text(text = stringResource(R.string.certificate_course)) },
                 enabled = !sending,
                 isError = CertificateField.Course in missing,
                 supportingText = fieldError(CertificateField.Course, missing),
@@ -423,7 +436,7 @@ fun CertificateCapture(
             // La fecha se elige en un calendario (siempre queda como AAAA-MM-DD); el OCR la precarga si la leyó
             OutlinedTextField(
                 value = issueDate,
-                label = { Text(text = "Fecha de emisión (AAAA-MM-DD)") },
+                label = { Text(text = stringResource(R.string.certificate_issue_date)) },
                 singleLine = true,
                 readOnly = true,
                 enabled = !sending,
@@ -432,7 +445,7 @@ fun CertificateCapture(
                 shape = RoundedCornerShape(12.dp),
                 trailingIcon = {
                     IconButton(onClick = { showDatePicker = true }, enabled = !sending) {
-                        Icon(Icons.Filled.DateRange, contentDescription = "Elegir fecha", tint = SkillBlue)
+                        Icon(Icons.Filled.DateRange, contentDescription = stringResource(R.string.certificate_pick_date), tint = SkillBlue)
                     }
                 },
                 modifier = Modifier
@@ -459,45 +472,48 @@ fun CertificateCapture(
             )
         )
         val certificate = viewModel.certificate
-        SectionHeader(title = "Verificación")
+        val texts = rememberTexts()
+        SectionHeader(title = stringResource(R.string.certificate_verification))
         ProgressStep(
             status = steps[0],
-            title = if (reading) "Leyendo el certificado" else "Datos extraídos",
+            title = stringResource(if (reading) R.string.certificate_step_reading else R.string.certificate_step_extracted),
             detail = when {
-                reading -> "Con ML Kit, en tu dispositivo"
-                ocrFailed -> "No se pudo leer el texto. Completa los datos a mano"
+                reading -> stringResource(R.string.certificate_step_reading_detail)
+                ocrFailed -> stringResource(R.string.certificate_ocr_failed)
                 else -> listOf(institution, course, issueDate).filter { it.isNotBlank() }.joinToString(" · ")
-                    .ifEmpty { "Revisa los campos de arriba" }
+                    .ifEmpty { stringResource(R.string.certificate_step_check_fields) }
             },
             inProgress = reading
         )
         ProgressStep(
             status = steps[1],
-            title = "Sin duplicados",
-            detail = when (steps[1]) {
-                StepStatus.Done -> "Es un certificado nuevo en SkillSwap"
-                StepStatus.Failed -> "No se pudo registrar el certificado"
-                StepStatus.Active -> "Registrando en SkillSwap…"
-                StepStatus.Pending -> "Se revisa al enviarlo"
-            },
+            title = stringResource(R.string.certificate_step_duplicates),
+            detail = stringResource(
+                when (steps[1]) {
+                    StepStatus.Done -> R.string.certificate_step_duplicates_done
+                    StepStatus.Failed -> R.string.certificate_step_duplicates_failed
+                    StepStatus.Active -> R.string.certificate_step_duplicates_active
+                    StepStatus.Pending -> R.string.certificate_step_duplicates_pending
+                }
+            ),
             inProgress = sending
         )
         ProgressStep(
             status = steps[2],
-            title = "Comparando con el nodo ${node?.skillName ?: ""}".trim(),
+            title = stringResource(R.string.certificate_step_compare, node?.skillName ?: "").trim(),
             detail = when (steps[2]) {
-                StepStatus.Done -> "Cubre la habilidad (afinidad ${"%.2f".format(viewModel.certificateLink?.affinity ?: 0.0)})"
-                StepStatus.Failed -> "No cubre esta habilidad"
-                StepStatus.Active -> "En curso"
-                StepStatus.Pending -> "Pendiente"
+                StepStatus.Done -> stringResource(R.string.certificate_step_compare_done, viewModel.certificateLink?.affinity ?: 0.0)
+                StepStatus.Failed -> stringResource(R.string.certificate_step_compare_failed)
+                StepStatus.Active -> stringResource(R.string.step_in_progress)
+                StepStatus.Pending -> stringResource(R.string.common_pending)
             },
             inProgress = sending
         )
         ProgressStep(
             status = steps[3],
-            title = "Análisis de riesgo documental",
-            detail = if (steps[3] == StepStatus.Pending) "Pendiente"
-            else "${riskLevelLabel(certificate?.riskLevel)} · ${certificateStatusLabel(certificate?.status)}",
+            title = stringResource(R.string.certificate_step_risk),
+            detail = if (steps[3] == StepStatus.Pending) stringResource(R.string.common_pending)
+            else "${riskLevelLabel(texts, certificate?.riskLevel)} · ${certificateStatusLabel(texts, certificate?.status)}",
             isLast = true
         )
 
@@ -512,7 +528,7 @@ fun CertificateCapture(
         if (mismatch != null) {
             val nodes = learningPathViewModel.path?.nodes ?: emptyList()
             MismatchCard(
-                skillName = node?.skillName ?: "este nodo",
+                skillName = node?.skillName ?: stringResource(R.string.certificate_this_node),
                 mismatch = mismatch,
                 nodeName = { id -> nodes.firstOrNull { it.id == id }?.skillName },
                 linking = linking,
@@ -524,7 +540,7 @@ fun CertificateCapture(
                         withContext(Dispatchers.Main) {
                             linking = false
                             if (ok) {
-                                Toast.makeText(context, "Certificado vinculado a ese nodo", Toast.LENGTH_LONG).show()
+                                Toast.makeText(context, context.getString(R.string.certificate_linked_other), Toast.LENGTH_LONG).show()
                                 // selectedNode ya es el nodo vinculado: se abre su detalle
                                 nav.navigate("Node") { popUpTo("Node") { inclusive = true } }
                             } else {
@@ -560,12 +576,12 @@ fun CertificateCapture(
                     }
                     showDatePicker = false
                 }) {
-                    Text(text = "Aceptar")
+                    Text(text = stringResource(R.string.common_accept))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDatePicker = false }) {
-                    Text(text = "Cancelar")
+                    Text(text = stringResource(R.string.common_cancel))
                 }
             }
         ) {
@@ -593,15 +609,16 @@ private fun MismatchCard(
             .padding(16.dp)
     ) {
         Text(
-            text = "Este certificado no cubre «$skillName»",
+            text = stringResource(R.string.certificate_mismatch_title, skillName),
             style = MaterialTheme.typography.titleMedium,
             color = SkillBlueDark
         )
         val threshold = mismatch.threshold
         if (mismatch.affinity != null && threshold != null) {
             Text(
-                text = "Afinidad ${"%.0f".format((mismatch.affinity ?: 0.0) * 100)} % " +
-                    "(mínimo ${"%.0f".format(threshold * 100)} %).",
+                text = stringResource(
+                    R.string.certificate_mismatch_affinity, (mismatch.affinity ?: 0.0) * 100, threshold * 100
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary,
                 modifier = Modifier.padding(top = 4.dp)
@@ -609,7 +626,7 @@ private fun MismatchCard(
         }
         if (suggestions.isNotEmpty()) {
             Text(
-                text = "Encaja con estos nodos de tu ruta:",
+                text = stringResource(R.string.certificate_mismatch_fits),
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.padding(top = 12.dp)
             )
@@ -623,28 +640,28 @@ private fun MismatchCard(
                         .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
                 ) {
                     Text(
-                        text = (nodeName(item.nodeId) ?: item.skillTag) +
-                            " · afinidad ${"%.0f".format(item.affinity * 100)} %",
+                        text = stringResource(
+                            R.string.certificate_mismatch_suggestion, nodeName(item.nodeId) ?: item.skillTag, item.affinity * 100
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.weight(1f)
                     )
                     TextButton(enabled = !linking, onClick = { onUse(item.nodeId) }) {
-                        Text(text = if (linking) "Vinculando…" else "Usar en este nodo")
+                        Text(text = stringResource(if (linking) R.string.certificate_linking else R.string.certificate_use_here))
                     }
                 }
             }
         }
         Text(
-            text = "Qué hacer ahora",
+            text = stringResource(R.string.certificate_mismatch_next),
             style = MaterialTheme.typography.titleSmall,
             modifier = Modifier.padding(top = 16.dp)
         )
         Text(
-            text = (if (suggestions.isNotEmpty())
-                "Toca «Usar en este nodo» para vincular este mismo certificado a ese nodo, o "
-            else "") +
-                "vuelve y sube un certificado de «$skillName». También puedes rendir el quiz o entregar " +
-                "el proyecto de este nodo sin certificado.",
+            text = stringResource(
+                if (suggestions.isNotEmpty()) R.string.certificate_mismatch_help_with_suggestions
+                else R.string.certificate_mismatch_help, skillName
+            ),
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(top = 4.dp)
         )
@@ -654,7 +671,7 @@ private fun MismatchCard(
 // Text under a form field that blocked the send; null keeps the field without a supporting line.
 private fun fieldError(field: CertificateField, missing: Set<CertificateField>): (@Composable () -> Unit)? =
     if (field in missing) {
-        { Text(text = CertificateForm.messageFor(field)) }
+        { Text(text = certificateFieldMessage(rememberTexts(), field)) }
     } else {
         null
     }

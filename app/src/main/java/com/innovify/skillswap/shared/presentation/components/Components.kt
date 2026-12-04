@@ -17,11 +17,18 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.innovify.skillswap.R
+import com.innovify.skillswap.shared.application.Texts
+import com.innovify.skillswap.shared.application.texts
 import com.innovify.skillswap.shared.presentation.theme.NeutralSurface
 import com.innovify.skillswap.shared.presentation.theme.SkillBlue
 import com.innovify.skillswap.shared.presentation.theme.Success
@@ -32,10 +39,19 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
-// Fecha del backend (UTC, ISO-8601, normalmente con "Z") -> hora local del teléfono (dd/MM/yyyy HH:mm).
-// Si no se puede leer, se muestra tal cual. La hora sigue la zona del teléfono (el emulador usa la suya).
-fun localDate(iso: String?): String {
+/** Texts of the current screen's language; the label functions receive it as a parameter. */
+@Composable
+fun rememberTexts(): Texts {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    return remember(context, configuration) { context.texts() }
+}
+
+// Fecha del backend (UTC, ISO-8601, normalmente con "Z") -> hora local del teléfono, con el formato del idioma
+// (en-US MM/dd/yyyy h:mm a, es-419 dd/MM/yyyy HH:mm). Si no se puede leer, se muestra tal cual.
+fun localDate(iso: String?, texts: Texts): String {
     if (iso == null) return "—"
     return try {
         val instant = try {
@@ -43,7 +59,8 @@ fun localDate(iso: String?): String {
         } catch (e: Exception) {
             LocalDateTime.parse(iso).toInstant(ZoneOffset.UTC) // sin "Z": el backend siempre manda UTC
         }
-        DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(ZoneId.systemDefault()).format(instant)
+        DateTimeFormatter.ofPattern(texts.get(R.string.format_date_time), Locale.US)
+            .withZone(ZoneId.systemDefault()).format(instant)
     } catch (e: Exception) {
         iso
     }
@@ -59,7 +76,10 @@ fun ScreenTopBar(title: String, onBack: () -> Unit) {
             .padding(bottom = 8.dp)
     ) {
         IconButton(onClick = onBack) {
-            Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(R.string.common_back)
+            )
         }
         Text(text = title, style = MaterialTheme.typography.titleMedium)
     }
@@ -105,7 +125,7 @@ fun StepMarker(state: StepState, number: Int) {
         when (state) {
             StepState.Completed -> Icon(
                 imageVector = Icons.Filled.Check,
-                contentDescription = "Completado",
+                contentDescription = stringResource(R.string.common_completed),
                 tint = Color.White,
                 modifier = Modifier.size(18.dp)
             )
@@ -116,7 +136,7 @@ fun StepMarker(state: StepState, number: Int) {
             )
             StepState.Locked -> Icon(
                 imageVector = Icons.Filled.Lock,
-                contentDescription = "Bloqueado",
+                contentDescription = stringResource(R.string.common_locked),
                 tint = TextSecondary,
                 modifier = Modifier.size(16.dp)
             )
