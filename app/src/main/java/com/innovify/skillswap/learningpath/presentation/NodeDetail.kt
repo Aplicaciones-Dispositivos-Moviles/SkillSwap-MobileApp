@@ -39,6 +39,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
 import com.innovify.skillswap.R
 import com.innovify.skillswap.assessment.application.QuizViewModel
+import com.innovify.skillswap.assessment.application.quizRetryMessage
 import com.innovify.skillswap.assessment.application.VerificationCaseViewModel
 import com.innovify.skillswap.assessment.domain.latestReevaluationFor
 import com.innovify.skillswap.assessment.presentation.ReevaluationNotice
@@ -48,6 +49,7 @@ import com.innovify.skillswap.credentialverification.presentation.CERTIFICATE_SO
 import com.innovify.skillswap.credentialverification.presentation.CERTIFICATE_SOURCE_KEY
 import com.innovify.skillswap.learningpath.application.LearningPathViewModel
 import com.innovify.skillswap.shared.presentation.components.OfflineBanner
+import com.innovify.skillswap.shared.presentation.components.rememberTexts
 import com.innovify.skillswap.shared.presentation.design.ActionTile
 import com.innovify.skillswap.shared.presentation.design.FlowChip
 import com.innovify.skillswap.shared.presentation.design.FlowIcons
@@ -247,6 +249,18 @@ fun NodeDetail(
                 modifier = Modifier.padding(top = 12.dp)
             )
             PrivacyNote(stringResource(R.string.certificate_privacy_note))
+        }
+
+        // R7: tras un intento fallido el nodo espera antes del siguiente quiz; se dice desde cuándo se puede
+        val wait = quizViewModel.quizWait
+        if (node.status == "Available" && wait != null && wait.blocks(node.id)) {
+            InfoCard(
+                icon = Icons.Filled.Info,
+                body = quizRetryMessage(rememberTexts(), wait.retryAt),
+                tint = Warning,
+                container = WarningContainer,
+                modifier = Modifier.padding(top = 16.dp)
+            )
         }
 
         if (node.status == "Available" && !evaluationEnabled) {

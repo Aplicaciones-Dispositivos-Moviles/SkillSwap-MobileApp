@@ -393,6 +393,7 @@
     <string name="quiz_option_chosen">Chosen</string>
     <string name="quiz_unavailable_online">Couldn\'t open the quiz of this node.</string>
     <string name="quiz_unavailable_offline">You need an internet connection to open this quiz. Connect and try again.</string>
+    <string name="quiz_retry_at">You can try again on %1$s</string>
     <string name="result_title">Quiz result</string>
     <string name="result_continue">Continue with my path</string>
     <string name="result_back_to_path">Back to the path</string>
