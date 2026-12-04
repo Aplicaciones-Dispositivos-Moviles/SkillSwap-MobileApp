@@ -36,6 +36,12 @@ data class VerificationCase(
         return status == "Resolved" && decision == "Rejected" && appealCount < MAX_APPEALS && caseType != "Certificate"
     }
 
+    // US26: extra evidence goes on an open quiz or mini-project case. A Certificate case (R4) uses the certificate
+    // file as its evidence, so the backend refuses a link with 409 CaseEvidenceNotAccepted.
+    fun acceptsEvidence(): Boolean {
+        return status != "Resolved" && caseType != "Certificate"
+    }
+
     companion object {
         const val MAX_APPEALS = 1
     }

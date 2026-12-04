@@ -220,8 +220,8 @@ fun CaseStatus(viewModel: VerificationCaseViewModel, context: Context, nav: NavH
                     )
                 }
             }
-            // US26: evidencia adicional (repositorio o portafolio) mientras el caso siga abierto
-            case.status != "Resolved" -> {
+            // US26: evidencia adicional (repositorio o portafolio) mientras el caso siga abierto; no en un caso de certificado
+            case.acceptsEvidence() -> {
                 {
                     PrimaryActionButton(
                         text = stringResource(if (!online) R.string.case_attach_offline else R.string.case_add_evidence),

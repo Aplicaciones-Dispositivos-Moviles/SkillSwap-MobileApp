@@ -42,6 +42,19 @@ class VerificationCaseTest {
     }
 
     @Test
+    fun acceptsEvidenceOnlyOnAnOpenQuizOrMiniProjectCase() {
+        assertTrue(case("Assigned", null, 0).acceptsEvidence())
+        assertTrue(case("Pending", null, 0).copy(caseType = "MiniProject").acceptsEvidence())
+        assertFalse(case("Resolved", "Rejected", 0).acceptsEvidence())
+    }
+
+    @Test
+    fun aCertificateCaseDoesNotAcceptEvidence() {
+        // R4: the certificate file is the evidence; the backend answers 409 CaseEvidenceNotAccepted
+        assertFalse(case("Assigned", null, 0).copy(caseType = "Certificate", certificateId = 9).acceptsEvidence())
+    }
+
+    @Test
     fun readsTheCertificateOfACertificateCase() {
         val json = """{"id":4,"attemptId":null,"submissionId":null,"studentId":5,"verifierUserId":7,"pathNodeId":3,
             "skillTag":"java","caseType":"Certificate","status":"Assigned","decision":null,"rubricNotes":null,
