@@ -5,6 +5,7 @@ import com.innovify.skillswap.assessment.domain.AssessmentBlueprint
 import com.innovify.skillswap.assessment.domain.AttachEvidenceRequest
 import com.innovify.skillswap.assessment.domain.MiniProject
 import com.innovify.skillswap.assessment.domain.MiniProjectSubmission
+import com.innovify.skillswap.assessment.domain.ReportVerificationCaseRequest
 import com.innovify.skillswap.assessment.domain.StudentReevaluation
 import com.innovify.skillswap.assessment.domain.SubmitAttemptRequest
 import com.innovify.skillswap.assessment.domain.SubmitMiniProjectRequest
@@ -70,6 +71,15 @@ interface AssessmentApi {
     // 200 VerificationCase | 403 | 404 | 409 no está rechazado, ya se apeló o el nodo tiene otro caso abierto
     @POST("api/v1/verification-cases/{id}/appeal")
     suspend fun appealVerificationCase(@Path("id") id: Int): Response<VerificationCase>
+
+    // R3: reporta la decisión de un caso resuelto (una vez por caso); abre una disputa que revisa un senior.
+    // 2xx | 400 motivo vacío o de más de 1000 caracteres | 403 no es el Estudiante del caso | 404 |
+    // 409 el caso no está resuelto o ya se reportó
+    @POST("api/v1/verification-cases/{id}/report")
+    suspend fun reportVerificationCase(
+        @Path("id") id: Int,
+        @Body body: ReportVerificationCaseRequest
+    ): Response<ResponseBody>
 
     // US26: adjunta (o reemplaza) el enlace de evidencia mientras el caso no esté resuelto.
     // 200 VerificationCase | 400 no es http/https | 403 | 404 | 409 ya resuelto

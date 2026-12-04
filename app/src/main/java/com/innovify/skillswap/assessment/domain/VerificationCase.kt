@@ -4,7 +4,7 @@ import com.innovify.skillswap.assessment.domain.AssessmentAttempt
 import com.innovify.skillswap.assessment.domain.FailedQuestion
 import com.innovify.skillswap.assessment.domain.MiniProject
 
-// VerificationCaseResource: un caso de verificación. caseType = "Quiz" | "MiniProject".
+// VerificationCaseResource: un caso de verificación. caseType = "Quiz" | "MiniProject" | "Certificate".
 // attemptId solo viene en casos de quiz; submissionId solo en casos de miniproyecto.
 // status = "Pending" | "Assigned" | "Resolved"; decision = "Approved" | "Rejected" (null hasta resolverse).
 data class VerificationCase(
