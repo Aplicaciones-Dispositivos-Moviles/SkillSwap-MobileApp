@@ -44,6 +44,7 @@ fun reportFailureOf(code: Int): ReportFailure = when (code) {
     else -> ReportFailure.Other
 }
 
-// A resolved case (approved or rejected) can be reported once
+// A resolved case (approved or rejected) can be reported once. [alreadyReported]: reported in this session, before
+// the case was read again (the backend's `reported` covers the rest).
 fun VerificationCase.canReport(alreadyReported: Boolean): Boolean =
-    status == "Resolved" && decision != null && !alreadyReported
+    status == "Resolved" && decision != null && !reported && !alreadyReported

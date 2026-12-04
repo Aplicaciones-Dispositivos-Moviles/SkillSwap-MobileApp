@@ -24,11 +24,16 @@ data class VerificationCase(
     var openedAt: String?,
     var reviewDueAt: String?,
     var assignedAt: String?,
-    var resolvedAt: String?
+    var resolvedAt: String?,
+    // R3: the Student already reported the decision (the backend remembers it, so it survives an app restart)
+    var reported: Boolean = false,
+    // R4: the certificate under review in a Certificate case; null for the other cases
+    var certificateId: Int? = null
 ) {
     // El Estudiante solo puede apelar un caso rechazado, y una sola vez (el backend responde 409 si no).
+    // Un caso de certificado (R4) no se apela: su rechazo ya rechazó el certificado.
     fun canAppeal(): Boolean {
-        return status == "Resolved" && decision == "Rejected" && appealCount < MAX_APPEALS
+        return status == "Resolved" && decision == "Rejected" && appealCount < MAX_APPEALS && caseType != "Certificate"
     }
 
     companion object {

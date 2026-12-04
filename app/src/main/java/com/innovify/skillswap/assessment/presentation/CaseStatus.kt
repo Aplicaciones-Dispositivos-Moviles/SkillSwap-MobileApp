@@ -354,7 +354,7 @@ fun CaseStatus(viewModel: VerificationCaseViewModel, context: Context, nav: NavH
         }
 
         // R3: una decisión resuelta se puede reportar una vez; un Verificador senior la revisa
-        val reported = case.id in viewModel.reportedCaseIds
+        val reported = case.reported || case.id in viewModel.reportedCaseIds
         if (case.canReport(alreadyReported = reported)) {
             SecondaryActionButton(
                 text = stringResource(if (online) R.string.case_report else R.string.case_report_offline),

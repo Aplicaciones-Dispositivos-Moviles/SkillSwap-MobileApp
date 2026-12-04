@@ -37,6 +37,23 @@ class CaseReportTest {
     }
 
     @Test
+    fun aCaseTheBackendMarksAsReportedCannotBeReportedAgain() {
+        // After an app restart only the backend remembers the report: VerificationCaseResource.reported
+        val json = """{"id":1,"attemptId":10,"submissionId":null,"studentId":5,"verifierUserId":7,"pathNodeId":3,
+            "skillTag":"java","caseType":"Quiz","status":"Resolved","decision":"Rejected","rubricNotes":"x",
+            "evidenceUrl":null,"appealCount":0,"reported":true,"certificateId":null}"""
+        val reported = Gson().fromJson(json, VerificationCase::class.java)
+        assertTrue(reported.reported)
+        assertFalse(reported.canReport(alreadyReported = false))
+
+        val notReported = Gson().fromJson(json.replace("\"reported\":true", "\"reported\":false"), VerificationCase::class.java)
+        assertFalse(notReported.reported)
+        assertTrue(notReported.canReport(alreadyReported = false))
+        // A report sent in this session still hides the action
+        assertFalse(notReported.canReport(alreadyReported = true))
+    }
+
+    @Test
     fun reasonMustHaveOneToAThousandCharacters() {
         assertEquals(ReportReasonProblem.Empty, reportReasonProblem("   "))
         assertNull(reportReasonProblem("x"))
