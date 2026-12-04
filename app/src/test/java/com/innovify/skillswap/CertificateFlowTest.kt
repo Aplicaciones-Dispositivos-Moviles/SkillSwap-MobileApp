@@ -28,7 +28,7 @@ class CertificateFlowTest {
         assertEquals("Sospechoso", certificateStatusLabel(es, "Suspicious"))
         // R4: a verified certificate is shown as accepted
         assertEquals("Aceptado", certificateStatusLabel(es, "Verified"))
-        assertEquals("En revisión por un Verificador", certificateStatusLabel(es, "InReview"))
+        assertEquals("En revisión por un Verificador", certificateStatusLabel(es, "UnderReview"))
         assertEquals("Rechazado", certificateStatusLabel(es, "Rejected"))
         assertEquals("—", certificateStatusLabel(es, null))
         assertEquals("Otro", certificateStatusLabel(es, "Otro"))

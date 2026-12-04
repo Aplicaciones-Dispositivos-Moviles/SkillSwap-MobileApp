@@ -773,6 +773,8 @@
     <string name="certificate_error_prepare">Couldn\'t prepare the file</string>
     <string name="certificate_error_upload_connection">Couldn\'t upload the certificate. Check your connection</string>
     <string name="certificate_error_not_verified">The certificate isn\'t verified yet. It is under review</string>
+    <string name="certificate_error_under_review">This certificate is already in review by a Verifier</string>
+    <string name="certificate_error_node_open_case">This node already has a case in review</string>
     <string name="certificate_error_not_covered">The certificate doesn\'t cover the skill of this node</string>
     <string name="certificate_error_link_code">Couldn\'t link the certificate (%1$d)</string>
     <string name="certificate_error_link_connection">Couldn\'t link the certificate. Check your connection</string>

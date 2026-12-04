@@ -249,7 +249,7 @@ internal fun certificateNote(texts: Texts, certificate: Certificate, linkedNode:
             ?: texts.get(R.string.certificate_note_not_linked)
     CertificateStage.InProgress -> when {
         certificate.holderNameMismatch -> texts.get(R.string.certificate_note_name_mismatch)
-        certificate.isInVerifierReview(linked = linkedNode != null) -> texts.get(R.string.certificate_note_in_verifier_review)
+        certificate.isInVerifierReview() -> texts.get(R.string.certificate_note_in_verifier_review)
         certificate.status == "Suspicious" || certificate.riskLevel == "Review" || certificate.riskLevel == "HighRisk" ->
             texts.get(R.string.certificate_note_verifier_reviewing)
         else -> texts.get(R.string.certificate_note_reviewing)
@@ -267,7 +267,7 @@ internal fun certificatePillLabel(texts: Texts, certificate: Certificate, linked
     when (certificate.stage()) {
         CertificateStage.Validated -> texts.get(R.string.certificate_stage_validated)
         CertificateStage.InProgress ->
-            if (certificate.isInVerifierReview(linked = linkedNode != null)) texts.get(R.string.certificate_stage_in_review)
+            if (certificate.isInVerifierReview()) texts.get(R.string.certificate_stage_in_review)
             else texts.get(R.string.certificate_stage_in_progress)
         CertificateStage.Rejected -> texts.get(R.string.certificate_status_rejected)
     }

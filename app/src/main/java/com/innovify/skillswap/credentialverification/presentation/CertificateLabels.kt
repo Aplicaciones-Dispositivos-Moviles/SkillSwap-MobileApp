@@ -11,14 +11,14 @@ import com.innovify.skillswap.shared.presentation.design.StepStatus
 // Labels of the backend certificate enums in the phone's language (the UI never shows the raw value of a
 // known one).
 
-/** Certificate status ("Pending" | "Unverified" | "Suspicious" | "Verified" | "Rejected"). */
+/** Certificate status ("Unverified" | "UnderReview" | "Suspicious" | "Verified" | "Rejected"; "Pending" is local). */
 fun certificateStatusLabel(texts: Texts, status: String?): String = when (status) {
     null -> "—"
     "Pending" -> texts.get(R.string.certificate_status_pending)
     "Unverified" -> texts.get(R.string.certificate_status_unverified)
     "Suspicious" -> texts.get(R.string.certificate_status_suspicious)
     "Verified" -> texts.get(R.string.certificate_status_verified)
-    "InReview", "UnderReview" -> texts.get(R.string.certificate_status_in_review)
+    "UnderReview" -> texts.get(R.string.certificate_status_in_review)
     "Rejected" -> texts.get(R.string.certificate_status_rejected)
     else -> status
 }
@@ -29,8 +29,20 @@ fun certificateStatusLabel(texts: Texts, status: String?): String = when (status
  */
 fun certificateLinkNote(texts: Texts, certificate: Certificate?, link: CertificateLink?): String? = when {
     certificate == null || link == null -> null
-    certificate.isInVerifierReview(linked = true) -> texts.get(R.string.certificate_result_verifier_review)
+    link.certificateStatus == "UnderReview" || certificate.isInVerifierReview() ->
+        texts.get(R.string.certificate_result_verifier_review)
     link.node?.status == "Completed" -> texts.get(R.string.certificate_result_node_completed)
+    else -> null
+}
+
+/**
+ * Why a 409 refused linking the certificate to the node, by the ProblemDetail title. null for any other conflict
+ * (e.g. NodeAlreadyCompleted), which keeps the backend's own explanation.
+ */
+fun certificateLinkConflictMessage(texts: Texts, title: String?): String? = when (title) {
+    "CertificateNotVerified" -> texts.get(R.string.certificate_error_not_verified)
+    "CertificateUnderReview" -> texts.get(R.string.certificate_error_under_review)
+    "NodeHasOpenCase" -> texts.get(R.string.certificate_error_node_open_case)
     else -> null
 }
 

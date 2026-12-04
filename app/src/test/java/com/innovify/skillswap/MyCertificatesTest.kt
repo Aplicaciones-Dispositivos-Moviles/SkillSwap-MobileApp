@@ -6,7 +6,10 @@ import com.innovify.skillswap.credentialverification.domain.CertificateStage
 import com.innovify.skillswap.credentialverification.domain.CertificateLink
 import com.innovify.skillswap.credentialverification.domain.filterBy
 import com.innovify.skillswap.credentialverification.domain.isInVerifierReview
+import com.google.gson.Gson
+import com.innovify.skillswap.credentialverification.presentation.certificateLinkConflictMessage
 import com.innovify.skillswap.credentialverification.presentation.certificateLinkNote
+import com.innovify.skillswap.credentialverification.presentation.certificateStatusLabel
 import com.innovify.skillswap.credentialverification.presentation.certificatePillLabel
 import com.innovify.skillswap.learningpath.domain.PathNode
 import com.innovify.skillswap.credentialverification.domain.stage
@@ -92,19 +95,22 @@ class MyCertificatesTest {
     }
 
     @Test
-    fun aLinkedMediumRiskCertificateIsInReviewByAVerifier() {
-        val medium = certificate(2, "Pending").copy(riskLevel = "Review")
-        assertTrue(medium.isInVerifierReview(linked = true))
-        assertFalse(medium.isInVerifierReview(linked = false))
-        assertFalse(certificate(3, "Verified").copy(riskLevel = "Review").isInVerifierReview(linked = true))
-        assertFalse(certificate(4, "Pending").copy(riskLevel = "LowRisk").isInVerifierReview(linked = true))
+    fun aMediumRiskCertificateUnderReviewIsInReviewByAVerifier() {
+        // R4: the backend marks a linked medium-risk certificate UnderReview while its Certificate case is open
+        val medium = certificate(2, "UnderReview").copy(riskLevel = "Review")
+        assertTrue(medium.isInVerifierReview())
+        // Medium risk not linked yet: still Unverified, nobody reviews it
+        assertFalse(certificate(3, "Unverified").copy(riskLevel = "Review").isInVerifierReview())
+        assertFalse(certificate(4, "Verified").copy(riskLevel = "LowRisk").isInVerifierReview())
         // High risk is a senior dispute, not a common Verifier case
-        assertFalse(certificate(5, "Suspicious").copy(riskLevel = "HighRisk").isInVerifierReview(linked = true))
+        assertFalse(certificate(5, "Suspicious").copy(riskLevel = "HighRisk").isInVerifierReview())
 
         val es = ResourceTexts.spanish
         assertEquals("En revisión", certificatePillLabel(es, medium, node))
+        assertEquals("En revisión", certificatePillLabel(es, medium, null))
         assertEquals("En revisión por un Verificador", certificateNote(es, medium, node))
         assertEquals("In review by a Verifier", certificateNote(ResourceTexts.english, medium, node))
+        assertEquals("En revisión por un Verificador", certificateStatusLabel(es, "UnderReview"))
         // Still in the "In progress" filter
         assertEquals(CertificateStage.InProgress, medium.stage())
     }
@@ -121,15 +127,51 @@ class MyCertificatesTest {
     @Test
     fun linkResultSaysWhatHappensNextByRisk() {
         val es = ResourceTexts.spanish
-        fun link(nodeStatus: String) = CertificateLink(3, 9, 0.8, 0.7, false, node.copy(status = nodeStatus))
+        fun link(nodeStatus: String, certificateStatus: String?, caseId: Int? = null) =
+            CertificateLink(3, 9, 0.8, 0.7, false, node.copy(status = nodeStatus), certificateStatus, caseId)
+        // Medium risk: the certificate uploaded as Unverified, and the link says it is now UnderReview
         assertEquals(
             "Un Verificador de esta habilidad revisará tu certificado. Te avisaremos cuando decida.",
-            certificateLinkNote(es, certificate(9, "Pending").copy(riskLevel = "Review"), link("Available"))
+            certificateLinkNote(es, certificate(9, "Unverified").copy(riskLevel = "Review"), link("Available", "UnderReview", 41))
         )
         assertEquals(
             "Tu certificado fue aceptado y el nodo quedó completado.",
-            certificateLinkNote(es, certificate(9, "Verified").copy(riskLevel = "LowRisk"), link("Completed"))
+            certificateLinkNote(es, certificate(9, "Verified").copy(riskLevel = "LowRisk"), link("Completed", "Verified"))
         )
-        assertNull(certificateLinkNote(es, certificate(9, "Verified").copy(riskLevel = "LowRisk"), link("Available")))
+        assertNull(certificateLinkNote(es, certificate(9, "Unverified"), link("Available", "Unverified")))
+    }
+
+    @Test
+    fun readsTheLinkResponseOfTheBackend() {
+        // CertificateLinkResource as POST api/v1/path-nodes/{id}/certificate returns it
+        val json = """{"pathNodeId":3,"certificateId":9,"affinity":0.82,"threshold":0.7,"assessmentEnabled":false,
+            "node":{"id":3,"skillTag":"java","skillName":"Java","order":2,"status":"Available",
+            "prerequisiteSkillTags":[],"linkedCertificateId":9,"assessmentBlueprintId":null,"completedByCertificate":false},
+            "certificateStatus":"UnderReview","verificationCaseId":41}"""
+        val link = Gson().fromJson(json, CertificateLink::class.java)
+        assertEquals("UnderReview", link.certificateStatus)
+        assertEquals(41, link.verificationCaseId)
+        assertEquals("Available", link.node?.status)
+
+        val lowRisk = Gson().fromJson(
+            json.replace("\"UnderReview\",\"verificationCaseId\":41", "\"Verified\",\"verificationCaseId\":null")
+                .replace("\"Available\"", "\"Completed\""),
+            CertificateLink::class.java
+        )
+        assertEquals("Verified", lowRisk.certificateStatus)
+        assertNull(lowRisk.verificationCaseId)
+        assertEquals("Completed", lowRisk.node?.status)
+    }
+
+    @Test
+    fun linkConflictsSayWhyTheLinkWasRefused() {
+        val es = ResourceTexts.spanish
+        assertEquals("Este certificado ya está en revisión por un Verificador", certificateLinkConflictMessage(es, "CertificateUnderReview"))
+        assertEquals("Este nodo ya tiene un caso en revisión", certificateLinkConflictMessage(es, "NodeHasOpenCase"))
+        assertEquals("El certificado aún no está verificado. Quedó en revisión", certificateLinkConflictMessage(es, "CertificateNotVerified"))
+        assertEquals("This node already has a case in review", certificateLinkConflictMessage(ResourceTexts.english, "NodeHasOpenCase"))
+        // Any other conflict (e.g. NodeAlreadyCompleted) keeps the backend's own explanation
+        assertNull(certificateLinkConflictMessage(es, "NodeAlreadyCompleted"))
+        assertNull(certificateLinkConflictMessage(es, null))
     }
 }

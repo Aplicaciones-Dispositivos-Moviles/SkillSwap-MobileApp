@@ -3,7 +3,9 @@ package com.innovify.skillswap.credentialverification.domain
 import com.innovify.skillswap.learningpath.domain.PathNode
 
 // CertificateResource del backend (solo los campos que usa la app).
-// status: "Pending" | "Unverified" | "Suspicious" | "Verified" | "Rejected"
+// status (R4): "Verified" (riesgo bajo, aceptado al subirlo) | "Unverified" (riesgo medio, hasta vincularlo a un
+// nodo) | "UnderReview" (riesgo medio vinculado: lo revisa un Verificador como caso Certificate) | "Suspicious"
+// (riesgo alto) | "Rejected"
 // riskLevel: "LowRisk" (< 20, se acepta solo) | "Review" (20-49, lo revisa un Verificador de la habilidad al
 // vincularlo a un nodo) | "HighRisk" (>= 50, disputa con un Verificador senior)
 data class Certificate(
@@ -34,13 +36,11 @@ fun Certificate.stage(): CertificateStage = when (status) {
     else -> CertificateStage.InProgress
 }
 
-// R4: a medium-risk certificate linked to a node is reviewed by a common Verifier of that skill, as a case.
-// "InReview"/"UnderReview" are accepted too in case the backend names that state explicitly.
-fun Certificate.isInVerifierReview(linked: Boolean): Boolean =
-    stage() == CertificateStage.InProgress &&
-        (status in VERIFIER_REVIEW_STATUSES || (riskLevel == "Review" && linked && status != "Suspicious"))
+// R4: a medium-risk certificate linked to a node is reviewed by a common Verifier of that skill, as a case; the
+// backend marks it UnderReview until the Verifier decides.
+fun Certificate.isInVerifierReview(): Boolean = status == UNDER_REVIEW
 
-private val VERIFIER_REVIEW_STATUSES = setOf("InReview", "UnderReview")
+const val UNDER_REVIEW = "UnderReview"
 
 // Filter chips of "Mis certificados" (null stage = every certificate).
 enum class CertificateFilter(val stage: CertificateStage?) {
@@ -59,13 +59,17 @@ data class LinkCertificateRequest(
 )
 
 // CertificateLinkResource: el certificado cubre la habilidad del nodo (affinity >= threshold)
+// certificateStatus (R4): "Verified" (riesgo bajo: el nodo quedó completado) | "UnderReview" (riesgo medio: se abrió
+// el caso verificationCaseId) | "Unverified" (solo vinculado como evidencia)
 data class CertificateLink(
     var pathNodeId: Int,
     var certificateId: Int,
     var affinity: Double,
     var threshold: Double,
     var assessmentEnabled: Boolean,
-    var node: PathNode?
+    var node: PathNode?,
+    var certificateStatus: String? = null,
+    var verificationCaseId: Int? = null
 )
 
 // Un nodo de la ruta que el certificado sí cubre (parte del 422 CertificateSkillMismatch)

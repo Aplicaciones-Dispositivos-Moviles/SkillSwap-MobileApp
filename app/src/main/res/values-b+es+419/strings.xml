@@ -774,6 +774,8 @@
     <string name="certificate_error_prepare">No se pudo preparar el archivo</string>
     <string name="certificate_error_upload_connection">No se pudo subir el certificado. Revisa tu conexión</string>
     <string name="certificate_error_not_verified">El certificado aún no está verificado. Quedó en revisión</string>
+    <string name="certificate_error_under_review">Este certificado ya está en revisión por un Verificador</string>
+    <string name="certificate_error_node_open_case">Este nodo ya tiene un caso en revisión</string>
     <string name="certificate_error_not_covered">El certificado no cubre la habilidad de este nodo</string>
     <string name="certificate_error_link_code">No se pudo vincular el certificado (%1$d)</string>
     <string name="certificate_error_link_connection">No se pudo vincular el certificado. Revisa tu conexión</string>
