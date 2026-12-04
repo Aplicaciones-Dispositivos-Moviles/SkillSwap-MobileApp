@@ -215,6 +215,8 @@ class SessionViewModel(
                     "CaseStatus"
                 } else "Path"
             "MiniProjectApprovedByAi" -> "Path"
+            // R4: a Verifier (or a senior) decided on a certificate
+            "CertificateVerificationResolved" -> "Certificates"
             "FinalDemonstrationApproved", "FinalDemonstrationRejected" -> {
                 demonstrations.selectedDemonstrationId = demonstrationId
                 "Demonstration"
